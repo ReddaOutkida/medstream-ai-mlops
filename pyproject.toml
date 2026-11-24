@@ -1,0 +1,126 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medstream-ai"
+version = "0.1.0"
+description = "Système intelligent de dictée clinique en temps réel et extraction d'entités médicales structurées"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Équipe MedStream AI", email = "student@etudiant.univ.ma" }
+]
+keywords = ["mlops", "llmops", "healthcare", "nlp", "transcription", "gemini", "solid"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "pyyaml>=6.0.1",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.14.0",
+    "ruff>=0.4.0",
+    "black>=24.3.0",
+    "mypy>=1.9.0",
+]
+providers = [
+    "google-genai>=0.1.0",
+    "assemblyai>=0.30.0",
+    "google-api-python-client>=2.120.0",
+    "google-auth>=2.28.0",
+]
+web = [
+    "flask>=3.0.2",
+    "flask-socketio>=5.3.6",
+    "simple-websocket>=1.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ==============================================================================
+# Configuration Black (Formatage automatique conforme PEP 8)
+# ==============================================================================
+[tool.black]
+line-length = 100
+target-version = ["py311", "py312"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.git
+  | \.venv
+  | \.ruff_cache
+  | build
+  | dist
+)/
+'''
+
+# ==============================================================================
+# Configuration Ruff (Linter moderne & rapide - Chapitre 2 Slide 16)
+# ==============================================================================
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (tri automatique des imports)
+    "B",   # flake8-bugbear (détection de bugs courants)
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade (syntaxe Python moderne)
+    "N",   # pep8-naming (conventions de nommage)
+]
+ignore = [
+    "E501",  # line length géré par black / formatter
+    "B008",  # do not perform function calls in argument defaults (fastapi/pydantic)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["medstream"]
+
+# ==============================================================================
+# Configuration Pytest (Cadre de test unitaire - Chapitre 3 Slide 14-17)
+# ==============================================================================
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+# ==============================================================================
+# Configuration Couverture de Code (SonarQube Readiness)
+# ==============================================================================
+[tool.coverage.run]
+source = ["medstream"]
+omit = [
+    "tests/*",
+    "src/medstream/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
