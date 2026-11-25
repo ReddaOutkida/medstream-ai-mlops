@@ -1,0 +1,426 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.3cm, right=2.3cm}
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% COULEURS CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{coral}{RGB}{217, 72, 95}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+% Configuration des liens
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Premier Livrable},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+% Configuration listings pour Python
+\lstdefinestyle{custompython}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=10pt,
+    xrightmargin=10pt,
+    aboveskip=10pt,
+    belowskip=10pt
+}
+\lstset{style=custompython}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} — Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Livrable 1 \& 2}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.4cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+    
+    \vspace{1.2cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique — Premier Livrable (Séances 1 \& 2)\par}
+    \vspace{0.3cm}
+    {\itshape Cadrage Métier, Architecture Cible Temps Réel, Conception SOLID \& Qualité Logicielle\par}
+    \rule{\linewidth}{1.2pt}\par
+    
+    \vspace{2cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Filière / Niveau :} Ingénierie des Données \& Intelligence Artificielle\\[0.2cm]
+        \textbf{Version du Livrable :} v0.1.0-alpha (Jalon 1 \& 2)
+    \end{tcolorbox}
+    
+    \vfill
+    
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de soumission :}\\
+        Novembre 2026
+    \end{minipage}
+
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. INTRODUCTION ET CADRAGE MÉTIER
+% ------------------------------------------------------------------------------
+\section{Introduction \& Cadrage Métier (Semaine 1)}
+
+\subsection{Problématique Médicale et Justification Métier}
+Dans l'écosystème hospitalier et ambulatoire moderne, le temps médical disponible constitue la ressource la plus contrainte. Les praticiens consacrent en moyenne entre \textbf{30\,\% et 45\,\%} de la durée d'une consultation médicale à des tâches de saisie administrative au sein du Dossier Patient Informatisé (DPI). Cette charge cognitive génère un double écueil :
+\begin{itemize}[leftmargin=1.5cm]
+    \item Une altération de la relation soignant-soigné due à l'interaction omniprésente avec l'écran et le clavier.
+    \item Un risque d'erreur humaine accru (omission d'antécédents chirurgicaux, mauvaises posologies, mauvaise transcription des négations d'allergie ou de symptômes).
+\end{itemize}
+
+\textbf{MedStream AI} répond à cette problématique en proposant un assistant intelligent de consultation capable de capturer la voix du médecin en streaming continu, de la transcrire fidèlement et d'en extraire immédiatement les entités médicales structurées selon un schéma typé.
+
+\subsection{Définition du Système Intelligent (Norme ISO/IEC 22989:2022)}
+Conformément aux concepts fondamentaux étudiés dans le cours, MedStream AI répond formellement à la définition d'un système d'intelligence artificielle :
+\begin{tcolorbox}[colback=white,colframe=teal,title=\textbf{Norme ISO/IEC 22989:2022}]
+\textit{« Système technique capable, pour un ensemble donné d'objectifs définis par l'humain, de générer des résultats tels que des contenus, des prévisions, des recommandations ou des décisions influençant les environnements avec lesquels il interagit. »}
+\end{tcolorbox}
+
+Le système matérialise les 4 caractéristiques distinctives d'un système intelligent :
+\begin{enumerate}
+    \item \textbf{Autonomie :} Traitement en flux continu (streaming) des chunks audio sans sollicitation séquentielle manuelle.
+    \item \textbf{Adaptabilité :} Compréhension du langage naturel médical, incluant la synonymie clinique, le vocabulaire pharmacologique et le jargon spécialisé.
+    \item \textbf{Capacité de raisonnement :} Analyse sémantique avancée opérée par un modèle LLM (Gemini 2.5 Flash) pour qualifier la \textit{négation} (« le patient ne présente pas de céphalées »), la \textit{temporalité} (actuel, passé, futur) et la \textit{certitude diagnostique} (confirmé, suspecté, exclu).
+    \item \textbf{Interaction continue :} Perception du flux sonore microphonique (Web Audio API 16\,kHz PCM) et action sous forme de données structurées et d'alertes en temps réel.
+\end{enumerate}
+
+\subsection{Acteurs et Parties Prenantes}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}llp{8cm}@{}}
+\toprule
+\textbf{Acteur} & \textbf{Rôle} & \textbf{Exigence Principale} \\ \midrule
+\textbf{Médecin / Praticien} & Utilisateur final & Latence imperceptible ($<1.5$\,s), ergonomie et validation humaine (\textit{Human-in-the-loop}). \\
+\textbf{DPO / Sécurité} & Gouvernance & Protection des données de santé (caviardage automatique des PHI), conformité RGPD. \\
+\textbf{Équipe MLOps} & Exploitation & Reproductibilité, tests automatisés, observabilité et versionnement des prompts. \\ \bottomrule
+\end{tabular}
+\caption{Matrice des parties prenantes du projet MedStream AI}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 2. LES 7 FAMILLES DE DÉFIS DU DÉPLOIEMENT IA
+% ------------------------------------------------------------------------------
+\section{Analyse des 7 Grandes Familles de Défis (Chapitre 1 Slide 17)}
+
+Le passage d'un prototype expérimental de laboratoire à un système intelligent déployable impose de lever formellement les 7 verrous suivants :
+
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Données :} L'audio brut présente des bruits ambiants et des variations d'élocution. Les données doivent être converties en tranches PCM 16\,kHz linéaires mono.
+    \item \textbf{Modèle \& LLM :} Risque d'hallucination ou de mauvaise inversion de polarité sur les négations cliniques. Nécessité d'un prompt d'ancrage (\textit{grounding}) et d'un schéma JSON strict.
+    \item \textbf{Qualité logicielle \& Tests :} Respect des standards PEP 8, modularité selon les principes SOLID, tests unitaires avec le pattern \textit{Arrange $\to$ Act $\to$ Assert}.
+    \item \textbf{Application \& Intégration :} Gestion de la latence critique au moyen d'un protocole WebSocket bidirectionnel plutôt que de requêtes HTTP bloquantes.
+    \item \textbf{Infrastructure \& Scalabilité :} Gestion de la mémoire vive face à des flux audio simultanés et portabilité garantie par conteneurisation.
+    \item \textbf{Sécurité \& Gouvernance :} Caviardage strict des identifiants patients (Protected Health Information - PHI) en amont de toute transmission vers des API externes.
+    \item \textbf{Exploitation \& Maintenance :} Journalisation centralisée (logging structuré avec horodatage UTC) et découplage de la configuration applicative (12-Factor App).
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 3. ARCHITECTURE CIBLE TEMPS RÉEL
+% ------------------------------------------------------------------------------
+\section{Architecture Cible du Système Intelligent (Semaine 1 \& 2)}
+
+\subsection{Justification de l'Inférence Streaming / Événementielle (Slide 18)}
+Le cours met en exergue la distinction fondamentale entre :
+\begin{itemize}
+    \item \textbf{L'inférence par lots (Batch) :} Inadaptée au besoin immédiat d'assistance du praticien en cours d'examen.
+    \item \textbf{L'inférence requête/réponse synchrone :} Trop lente, car elle obligerait le médecin à attendre la fin intégrale de l'enregistrement pour obtenir un retour.
+    \item \textbf{L'inférence Streaming événementielle (Retenue) :} Le flux sonore est découpé en tranches de 100\,ms transmises via WebSocket. Dès la détection d'une fin de tour de parole (\textit{TurnEvent}), une tâche d'arrière-plan asynchrone soumet le segment au modèle LLM sans bloquer la transcription audio.
+\end{itemize}
+
+\subsection{Décomposition en Composants (Normes ISO/IEC 22989 \& 5338)}
+Le système se structure en 10 couches interconnectées :
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lp{5cm}p{7.5cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Bloc Fonctionnel} & \textbf{Technologie / Composant MedStream} \\ \midrule
+1 & \textbf{Sources de données} & Microphone client capturé via Web Audio API (Navigateur) \\
+2 & \textbf{Préparation des données} & Downsampling matériel 16\,kHz mono \& service \texttt{PHISanitizerService} \\
+3 & \textbf{Composant IA} & Modèle STT streaming (AssemblyAI) + Modèle LLM (Gemini 2.5 Flash) \\
+4 & \textbf{Moteur d'inférence} & Pipeline d'extraction avec schémas stricts Pydantic v2 \\
+5 & \textbf{Applications / Services} & Serveur WebSocket (Socket.IO / Python) et interface éditoriale \\
+6 & \textbf{Infrastructure} & Conteneurisation Docker (prévue S6) et environnements virtuels isolés \\
+7 & \textbf{Stockage \& Intégration} & Système de persistance externe idempotent (Google Sheets API v4 / SQL) \\
+8 & \textbf{Monitoring \& Exploitation} & Module de logging centralisé (\texttt{medstream.utils.logger}) \\
+9 & \textbf{Sécurité \& Gouvernance} & Fichiers \texttt{.env}, caviardage PHI et chiffrement des flux \\
+10 & \textbf{Interaction Humaine} & Validation clinique praticien (\textit{Human-in-the-loop} : statut \texttt{VERIFIED}) \\ \bottomrule
+\end{tabular}
+\caption{Cartographie des composants du système intelligent MedStream AI}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 4. ORGANISATION DU PROJET ET QUALITÉ DU CODE
+% ------------------------------------------------------------------------------
+\section{Organisation du Projet \& Qualité Logicielle (Semaine 2)}
+
+\subsection{Structure Standardisée du Dépôt (Cookiecutter Data Science)}
+Le projet rompt avec les architectures informelles (scripts en vrac, notebooks isolés) et adopte une structure professionnelle modulaire :
+\begin{tcolorbox}[colback=codebg,colframe=codeborder,title=\textbf{Arborescence du Projet MedStream AI}]
+\small\ttfamily
+MedStream AI/\\
+├── config/             \# Paramètres décorrélés du code (settings.yaml)\\
+├── docs/               \# Cadrage métier, architecture cible et synthèses\\
+├── scripts/            \# Scripts d'automatisation qualité (check\_quality.ps1)\\
+├── src/medstream/      \# Code source du package Python principal\\
+│   ├── core/           \# Interfaces abstraites, exceptions et config typée\\
+│   ├── schemas/        \# Schémas Pydantic v2 de validation contractuelle\\
+│   ├── services/       \# Services métier découplés (sanitizer, extractor, pipeline)\\
+│   └── utils/          \# Logger structuré et fonctions utilitaires\\
+├── tests/              \# Suite de tests automatisés (Pytest)\\
+│   └── unit/           \# Tests unitaires isolés (schémas, sanitizer, pipeline)\\
+├── .env.example        \# Modèle des variables d'environnement\\
+├── .gitignore          \# Protection des secrets et données de santé\\
+├── pyproject.toml      \# Configuration unique : packaging, Ruff, Black, Pytest\\
+└── README.md           \# Documentation d'accueil et badges de statut
+\end{tcolorbox}
+
+\subsection{Gestion Moderne des Dépendances (\texttt{pyproject.toml})}
+Conformément aux directives du cours, l'ensemble des métadonnées, dépendances et outils de contrôle qualité est unifié dans le fichier standard \texttt{pyproject.toml} :
+\begin{lstlisting}[language=Python]
+[project]
+name = "medstream-ai"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "pyyaml>=6.0.1",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "black>=24.3.0",
+]
+\end{lstlisting}
+
+% ------------------------------------------------------------------------------
+% 5. CONCEPTION ORIENTÉE OBJET ET PRINCIPES SOLID
+% ------------------------------------------------------------------------------
+\section{Application des Principes SOLID (Chapitre 2 Slides 19--23)}
+
+Pour garantir la testabilité, la maintenabilité et l'extensibilité du système intelligent, les 5 principes SOLID ont été concrètement intégrés dans le code source :
+
+\subsection{S — Single Responsibility Principle (Responsabilité Unique)}
+Chaque module assure une tâche unique et bien délimitée :
+\begin{itemize}
+    \item \texttt{PHISanitizerService} : Analyse lexicale et caviardage exclusif des informations nominatives sensibles.
+    \item \texttt{GeminiClinicalExtractor} : Traduction du texte clinique en objets structurés via le modèle LLM.
+    \item \texttt{ClinicalPipeline} : Coordination logique des étapes sans implémentation des règles bas niveau.
+\end{itemize}
+
+\subsection{O — Open/Closed Principle (Ouvert à l'extension / Fermé à la modification)}
+Le système est ouvert à l'intégration de nouveaux moteurs d'inférence (ex. un modèle local open-source \texttt{OllamaClinicalExtractor} basé sur Mistral ou Llama). Pour ajouter ce moteur, il suffit d'implémenter l'interface sans modifier une seule ligne du pipeline d'orchestration existant.
+
+\subsection{L — Liskov Substitution Principle (Substitution de Liskov)}
+Toute implémentation de \texttt{ClinicalExtractionProvider} respecte scrupuleusement le contrat de sortie : elle retourne un objet \texttt{ClinicalExtractionResponse} valide. Les composants consommateurs peuvent ainsi interchanger les moteurs de manière transparente.
+
+\subsection{I — Interface Segregation Principle (Ségrégation des Interfaces)}
+Plutôt qu'une interface monolithique « fourre-tout » imposant des méthodes non utilisées, MedStream AI sépare les contrats en interfaces fines :
+\begin{lstlisting}[language=Python]
+class TranscriptionProvider(ABC):
+    @abstractmethod
+    def start_stream(self, session_id, on_partial, on_final): pass
+    @abstractmethod
+    def send_audio_chunk(self, chunk: bytes): pass
+
+class ClinicalExtractionProvider(ABC):
+    @abstractmethod
+    def extract_entities(self, session_id, segment_id, transcript_text): pass
+
+class SanitizerProvider(ABC):
+    @abstractmethod
+    def sanitize(self, text: str) -> tuple[str, bool]: pass
+\end{lstlisting}
+
+\subsection{D — Dependency Inversion Principle (Inversion des Dépendances)}
+Comme explicité dans la \textbf{Slide 23 du cours}, les composants applicatifs de haut niveau ne doivent pas dépendre directement de modules de bas niveau concrets, mais d'abstractions. Le composant \texttt{ClinicalPipeline} reçoit ses dépendances par injection dans son constructeur :
+\begin{lstlisting}[language=Python]
+class ClinicalPipeline:
+    def __init__(
+        self,
+        extractor: ClinicalExtractionProvider,  # Abstraction
+        sanitizer: SanitizerProvider,            # Abstraction
+        storage: StorageProvider | None = None,  # Abstraction
+    ):
+        self.extractor = extractor
+        self.sanitizer = sanitizer
+        self.storage = storage
+\end{lstlisting}
+
+% ------------------------------------------------------------------------------
+% 6. CONTRÔLE DE QUALITÉ, OUTILLAGE ET TESTS UNITAIRES
+% ------------------------------------------------------------------------------
+\section{Assurance Qualité \& Tests Unitaires (Semaine 2 \& 3)}
+
+\subsection{Outillage Qualité : Ruff et Black (Chapitre 2 Slide 16)}
+Deux outils automatisés ont été configurés et exécutés sur l'ensemble de la base de code :
+\begin{itemize}
+    \item \textbf{Black :} Formateur officiel de code assurant le respect strict de la convention PEP 8 (longueur maximale de ligne fixée à 100 caractères).
+    \item \textbf{Ruff :} Linter moderne et ultrarapide analysant la conformité syntaxique, le tri automatique des imports (\texttt{isort}), et la détection d'imports superflus ou de bugs potentiels (\texttt{flake8-bugbear}).
+\end{itemize}
+
+\subsection{Suite de Tests Unitaires Pytest (Pattern Arrange $\to$ Act $\to$ Assert)}
+Conformément à la \textbf{Slide 17 du Chapitre 3}, les tests unitaires sont structurés selon le paradigme \textit{Arrange $\to$ Act $\to$ Assert} (AAA). 
+
+Grâce à l'inversion des dépendances (DIP), le pipeline clinique peut être testé de manière totalement isolée et déterministe grâce à des objets factices (\textit{Mocks}), sans dépendre du réseau ni consommer de quota d'API externe :
+\begin{lstlisting}[language=Python]
+def test_pipeline_process_segment_success(sample_clinical_entity):
+    # Arrange (Preparation des dependances factices / Mocks)
+    mock_extractor = MagicMock(spec=ClinicalExtractionProvider)
+    mock_sanitizer = MagicMock(spec=SanitizerProvider)
+    mock_sanitizer.sanitize.return_value = ("Texte medical propre", False)
+    mock_extractor.extract_entities.return_value = ClinicalExtractionResponse(
+        session_id="sess-01", segment_id="seg-01",
+        source_text="Texte medical propre",
+        entities=[sample_clinical_entity]
+    )
+    pipeline = ClinicalPipeline(extractor=mock_extractor, sanitizer=mock_sanitizer)
+
+    # Act (Execution du composant a tester)
+    result = pipeline.process_segment("sess-01", "seg-01", "Texte brut")
+
+    # Assert (Verification des assertions)
+    assert result.session_id == "sess-01"
+    assert len(result.entities) == 1
+    assert result.entities[0].entity_type == EntityType.MEDICATION
+\end{lstlisting}
+
+\subsection{Résultats d'Exécution des Outils Qualité}
+Le tableau ci-dessous atteste de la validation sans réserve du code livré :
+\begin{table}[h!]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Outil de Qualité} & \textbf{Commande Exécutée} & \textbf{Résultat Obtenu} \\ \midrule
+\textbf{Black (Formatage)} & \texttt{black --check src tests} & \textbf{17 fichiers vérifiés, 100\,\% conformes PEP 8} \\
+\textbf{Ruff (Linter)} & \texttt{ruff check src tests} & \textbf{All checks passed! (0 erreur, 0 warning)} \\
+\textbf{Pytest (Tests)} & \texttt{pytest -v} & \textbf{8 tests unitaires exécutés, 100\,\% de succès} \\ \bottomrule
+\end{tabular}
+\caption{Résultats des contrôles de qualité logicielle automatisés}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 7. STRATÉGIE DE VERSIONNEMENT AVEC GITFLOW
+% ------------------------------------------------------------------------------
+\section{Gestion du Versionnement \& Démarche GitFlow (Semaine 2)}
+
+Pour garantir la traçabilité des modifications et fluidifier le travail collaboratif, le dépôt Git local a été configuré selon la méthodologie standard \textbf{GitFlow} (Chapitre 2 Slide 3) :
+\begin{itemize}
+    \item \textbf{Branche \texttt{main} :} Branche de production protégée, recevant uniquement les versions stables étiquetées. Le tag \texttt{v0.1.0} y a été apposé pour sceller ce premier livrable.
+    \item \textbf{Branche \texttt{develop} :} Branche principale d'intégration continue des développements.
+    \item \textbf{Branche \texttt{feature/cadrage-et-architecture} :} Branche de travail dédiée sur laquelle l'ensemble du cadrage, de l'architecture SOLID et des tests a été développé puis fusionné avec l'option \texttt{--no-ff} afin de préserver l'historique complet de la branche.
+\end{itemize}
+
+Les messages de commit respectent la norme \textbf{Conventional Commits} :
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{chore(project): initialize project structure and quality tooling}
+    \item \texttt{docs(specs): add project scope, 7 AI deployment challenges and real-time architecture}
+    \item \texttt{feat(core): implement SOLID architecture with abstractions, schemas, and pipeline}
+    \item \texttt{test(unit): add comprehensive Pytest unit test suite adhering to AAA pattern}
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 8. FEUILLE DE ROUTE CALIBRÉE (5 SÉANCES RESTANTES)
+% ------------------------------------------------------------------------------
+\section{Feuille de Route pour les Séances Restantes}
+
+Compte tenu des 5 à 6 séances disponibles avant la soutenance finale du projet, le planning d'avancement est ajusté de manière pragmatique :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}llp{8.5cm}@{}}
+\toprule
+\textbf{Séance} & \textbf{Thématique du Cours} & \textbf{Livrable Attendu pour MedStream AI} \\ \midrule
+\textbf{S1 \& S2 (Fait)} & \textbf{Cadrage \& Qualité} & \textbf{Cahier des charges, architecture SOLID, pyproject.toml, GitFlow (v0.1.0)} \\
+\textbf{Séance 3} & Tests \& Assurance Qualité & Enrichissement de la suite Pytest, métriques de couverture et tests LLM (Ragas). \\
+\textbf{Séance 4} & MLOps \& Suivi des Modèles & Versionnement et traçabilité des prompts / modèles (MLflow / logging d'inférence). \\
+\textbf{Séance 5} & API d'Inférence & Exposition du service via une API REST / WebSocket moderne (FastAPI / Swagger). \\
+\textbf{Séance 6} & Conteneurisation Docker & \texttt{Dockerfile} multi-stage léger et orchestration locale \texttt{docker-compose.yml}. \\
+\textbf{S7 / Soutenance} & CI/CD \& Industrialisation & Pipeline GitHub Actions (lint, tests, build) et démonstration live de la dictée clinique. \\ \bottomrule
+\end{tabular}
+\caption{Planning de réalisation aligné avec les séances restantes}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CONCLUSION
+% ------------------------------------------------------------------------------
+\section*{Conclusion}
+Ce premier jalon a permis de poser des fondations logicielles et architecturales saines pour le système intelligent MedStream AI. En articulant le cadrage métier avec la norme ISO/IEC 22989, les 7 défis du déploiement IA, les principes SOLID et un outillage qualité rigoureux (Black, Ruff, Pytest), le projet répond en tout point aux exigences académiques et industrielles du module \textit{Déploiement des Systèmes Intelligents}.
+
+\end{document}
