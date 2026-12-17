@@ -76,3 +76,12 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+
+# MLflow & Model Artifacts (TP MLflow / TP Intégrateur)
+mlflow.db
+mlruns/
+mlartifacts/
+artifacts/
+artifacts_tmp/
+model.joblib
+confusion*.png

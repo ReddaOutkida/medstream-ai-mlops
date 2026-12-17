@@ -7,7 +7,7 @@ Couvre les exigences du TP SonarQube + Pytest & TP Intégrateur :
 - Gestion d'erreurs moteur LLM (HTTP 502) avec `MagicMock` / `dependency_overrides`
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -163,3 +163,50 @@ def test_analyze_handles_llm_extraction_error_as_502():
         assert "Timeout API" in response.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_triage_endpoint_success_with_mocked_model():
+    """Vérifie la classification de triage via POST /triage."""
+    # Arrange
+    mock_model = MagicMock()
+    mock_model.predict.return_value = [2]
+    mock_model.predict_proba.return_value = [[0.02, 0.08, 0.90]]
+
+    with patch(
+        "medstream.api.main.load_triage_model", return_value=(mock_model, "mock://champion")
+    ):
+        # Act
+        response = client.post(
+            "/triage",
+            json={"transcript": "Douleur thoracique aiguë avec dyspnée."},
+        )
+
+    # Assert
+    assert response.status_code == 200
+    body = response.json()
+    assert body["triage_label"] == "URGENT"
+    assert body["confidence"] == 0.9
+    assert body["model_source"] == "mock://champion"
+
+
+def test_triage_endpoint_whitespace_returns_422():
+    """Vérifie le rejet HTTP 422 si le texte de triage est vide."""
+    # Act
+    response = client.post("/triage", json={"transcript": "   "})
+
+    # Assert
+    assert response.status_code == 422
+
+
+def test_triage_endpoint_missing_model_returns_503():
+    """Vérifie le retour HTTP 503 si aucun modèle entraîné n'est disponible."""
+    # Arrange
+    with patch(
+        "medstream.api.main.load_triage_model",
+        side_effect=FileNotFoundError("Aucun modèle disponible"),
+    ):
+        # Act
+        response = client.post("/triage", json={"transcript": "Fièvre modérée."})
+
+    # Assert
+    assert response.status_code == 503
