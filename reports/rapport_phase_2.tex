@@ -1,0 +1,308 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.2cm, right=2.2cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Technique Phase 2},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+\lstdefinestyle{custompython}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=8pt,
+    xrightmargin=8pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=custompython}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} --- Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Phase 2 (Séance 3)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.35cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+
+    \vspace{1.1cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique --- Phase 2 (Séance 3)\par}
+    \vspace{0.25cm}
+    {\itshape API d'Inférence FastAPI, Extracteur Clinique Interchangeable (SOLID),\\Suite de Tests Pytest, Couverture de Code ($\ge 80\,\%$) \& Préparation SonarQube\par}
+    \rule{\linewidth}{1.2pt}\par
+
+    \vspace{1.8cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Référentiels appliqués :} Chapitre 3, TP Qualité \& Tests, TP Intégrateur (Parties 3 \& 4)\\[0.2cm]
+        \textbf{Version du Livrable :} v0.2.0 (Branche \texttt{feature/phase2-api-tests-sonar})
+    \end{tcolorbox}
+
+    \vfill
+
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de génération :}\\
+        Décembre 2026
+    \end{minipage}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. OBJECTIFS DE LA PHASE 2
+% ------------------------------------------------------------------------------
+\section{Contexte et Objectifs de la Phase 2}
+
+À la suite de la Phase 1 (cadrage métier, architecture cible temps réel, structuration modulaire, principes SOLID et premier socle qualité), la \textbf{Phase 2 (Séance 3)} concrétise l'exposition opérationnelle du système intelligent et son assurance qualité automatisée.
+
+Conformément au syllabus du \textbf{Chapitre 3} et aux travaux pratiques (\textit{TP Qualité et Tests}, \textit{TP Intégrateur MLOps}), les objectifs atteints durant cette phase sont :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item \textbf{Exposition du modèle via FastAPI :} Transformation du pipeline clinique en un service web REST typé et documenté automatiquement via OpenAPI/Swagger (\texttt{/docs}), avec instrumentation native des métriques Prometheus (\texttt{/metrics}).
+    \item \textbf{Validation concrète des principes OCP et LSP :} Ajout d'un extracteur clinique local déterministe (\texttt{LocalClinicalExtractor}) respectant l'interface abstraite \texttt{ClinicalExtractionProvider}, interchangeable sans modification du pipeline métier.
+    \item \textbf{Tests unitaires et d'intégration complets avec Pytest :} Vérification des cas normaux, des cas limites, des erreurs de validation HTTP \texttt{422} et de la résilience aux pannes LLM via mocks (\texttt{MagicMock} et \texttt{dependency\_overrides}).
+    \item \textbf{Couverture de code et préparation SonarQube Cloud :} Génération des rapports \texttt{coverage.xml}, \texttt{pytest-report.xml} et \texttt{htmlcov/}, et configuration de \texttt{sonar-project.properties} en vue du respect du Quality Gate ($\ge 80\,\%$ de couverture, $0$ bug, $0$ vulnérabilité).
+    \item \textbf{Séparation des dépendances (Production vs Développement) :} Création de \texttt{requirements.txt} et \texttt{requirements-dev.txt} pour préparer l'intégration continue (CI/CD) et le déploiement Cloud léger.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 2. ARCHITECTURE D'INFÉRENCE FASTAPI & SOLID
+% ------------------------------------------------------------------------------
+\section{Exposition du Système Intelligent via FastAPI}
+
+\subsection{Implémentation de l'API (\texttt{src/medstream/api/main.py})}
+Le serveur web est construit autour d'une factory \texttt{create\_app()} instanciant une application \texttt{FastAPI} (version \texttt{0.2.0}) et exposant les endpoints standards demandés dans les TPs du module :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}llp{8.5cm}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Méthode} & \textbf{Rôle et Comportement} \\ \midrule
+\texttt{/} & \texttt{GET} & Accueil du service retournant le nom, la version (\texttt{0.2.0}), le statut \texttt{operational} et le lien \texttt{/docs}. \\
+\texttt{/health} & \texttt{GET} & Vérifie l'état du service (\texttt{UP}), l'extracteur actif et l'activation du caviardage PHI. \\
+\texttt{/analyze} & \texttt{POST} & Analyse un segment de transcription clinique (\texttt{ClinicalAnalysisRequest}) et retourne un objet structuré \texttt{ClinicalExtractionResponse}. \\
+\texttt{/predict} & \texttt{POST} & Alias MLOps standard partageant la même logique que \texttt{/analyze} pour la compatibilité directe avec les scénarios JMeter et les smoke tests CI/CD. \\
+\texttt{/metrics} & \texttt{GET} & Expose les métriques HTTP et métier au format Prometheus. \\
+\texttt{/docs} & \texttt{GET} & Interface interactive OpenAPI / Swagger générée automatiquement. \\ \bottomrule
+\end{tabular}
+\caption{Cartographie des endpoints de l'API FastAPI MedStream AI}
+\end{table}
+
+\subsection{Contraste et Validation des Données (Pydantic v2)}
+Toutes les entrées soumises aux endpoints \texttt{/analyze} et \texttt{/predict} sont validées automatiquement par le schéma \texttt{ClinicalAnalysisRequest} :
+\begin{lstlisting}[language=Python]
+class ClinicalAnalysisRequest(BaseModel):
+    session_id: str = Field(default="default-session", min_length=1)
+    segment_id: str = Field(default="seg-1", min_length=1)
+    transcript: str = Field(..., min_length=1)
+\end{lstlisting}
+Toute requête mal formée (corps vide \texttt{\{\}} ou champ manquant) est rejetée automatiquement avec un code HTTP \texttt{422}. De plus, une vérification explicite rejette les transcriptions ne contenant que des espaces blancs, tandis qu'une erreur du moteur d'inférence (\texttt{LLMExtractionError}) est convertie proprement en erreur HTTP \texttt{502 Bad Gateway}.
+
+\subsection{Instrumentation Prometheus Dès la Conception}
+En prévision de la phase finale de supervision (Prometheus \& Grafana), l'API intègre dès à présent :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \texttt{Instrumentator().instrument(app).expose(app)} via \texttt{prometheus-fastapi-instrumentator}, mesurant les temps de réponse, les histogrammes de latence (calcul P95) et les codes de statut HTTP.
+    \item Deux compteurs métier personnalisés via \texttt{prometheus\_client} :
+    \begin{itemize}
+        \item \texttt{medstream\_analyses\_total} (étiqueté par \texttt{extractor\_mode} et \texttt{phi\_detected}) ;
+        \item \texttt{medstream\_entities\_total} (étiqueté par \texttt{entity\_type}).
+    \end{itemize}
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 3. INTERCHANGEABILITÉ DES EXTRACTEURS (OCP & LSP)
+% ------------------------------------------------------------------------------
+\section{Extracteur Local Déterministe \& Principes SOLID}
+
+\subsection{Pourquoi un Deuxième Extracteur (\texttt{LocalClinicalExtractor}) ?}
+Un système intelligent basé sur un LLM externe (Google Gemini) souffre en phase de tests automatisés et de tests de charge (JMeter à $100+$ utilisateurs simultanés) de trois contraintes : la latence réseau, les quotas d'API (\textit{rate limiting}) et la non-reproductibilité stricte sans clé API.
+
+Grâce au découplage mis en place en Phase 1 via l'interface \texttt{ClinicalExtractionProvider}, nous avons implémenté \texttt{LocalClinicalExtractor} dans \texttt{src/medstream/services/local\_extractor.py} :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{OCP (Open/Closed Principle) :} L'ajout de ce nouveau moteur n'a nécessité aucune modification dans \texttt{ClinicalPipeline}.
+    \item \textbf{LSP (Liskov Substitution Principle) :} \texttt{LocalClinicalExtractor} et \texttt{GeminiClinicalExtractor} produisent tous deux exactement un objet \texttt{ClinicalExtractionResponse} conforme au contrat métier.
+    \item \textbf{Sélection dynamique (12-Factor App) :} Le paramètre \texttt{extractor\_mode} dans \texttt{Settings} (\texttt{"auto"}, \texttt{"local"}, \texttt{"gemini"}) sélectionne \texttt{GeminiClinicalExtractor} si une clé API est fournie, ou bascule automatiquement sur l'extracteur local en environnement de test et CI.
+\end{itemize}
+
+\subsection{Capacités de Détection Clinique Locale}
+L'extracteur local identifie de manière déterministe :
+\begin{itemize}[leftmargin=1.3cm]
+    \item Les pathologies et symptômes (\texttt{CONDITION}), avec détection explicite des marqueurs de négation (\textit{« pas de », « aucun », « nie », « sans »}) assignant \texttt{negation\_status=NEGATED} et \texttt{certainty=RULED\_OUT}.
+    \item Les mentions anatomiques (\texttt{ANATOMY}), examens paracliniques (\texttt{TEST\_PROCEDURE}) et prescriptions médicamenteuses (\texttt{MEDICATION}) avec posologie (\texttt{dosage}).
+    \item La propagation des marqueurs PHI préalablement caviardés par \texttt{PHISanitizerService}.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 4. TESTS UNITAIRES, D'INTÉGRATION ET COUVERTURE DE CODE
+% ------------------------------------------------------------------------------
+\section{Assurance Qualité : Pytest et Couverture de Code}
+
+\subsection{Organisation de la Suite de Tests (\texttt{tests/unit/})}
+La suite de tests a été étendue de $8$ à \textbf{31 tests unitaires et d'intégration}, tous rédigés selon le pattern \textbf{Arrange $\to$ Act $\to$ Assert} (Chapitre 3 Slide 17) :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lcp{8.8cm}@{}}
+\toprule
+\textbf{Fichier de Test} & \textbf{Tests} & \textbf{Périmètre Couvert} \\ \midrule
+\texttt{test\_api.py} & 9 & Endpoints \texttt{/}, \texttt{/health}, \texttt{/metrics}, \texttt{/docs}, \texttt{/analyze} (négations), \texttt{/predict} (PHI), erreurs \texttt{422} (JSON vide / espaces), erreur \texttt{502} avec mock de pipeline. \\
+\texttt{test\_core.py} & 6 & Chargement YAML nominal, fichier manquant, YAML corrompu (\texttt{ConfigurationError}), paramètres \texttt{Settings}, logger, persistance \texttt{StorageProvider}. \\
+\texttt{test\_gemini\_extractor.py} & 5 & Texte vide, clé manquante, réponse structurée mockée, repli sur payload invalide, stratégie de \textit{retry} / backoff exponentiel. \\
+\texttt{test\_local\_extractor.py} & 3 & Cas limite vide, extraction multi-catégories + négations + posologie, propagation PHI. \\
+\texttt{test\_sanitizer.py} & 3 & Texte sans PHI, masquage e-mail et téléphone, caviardage IPP/SSN. \\
+\texttt{test\_schemas.py} & 3 & Validation Pydantic nominale, rejet sur énumération invalide, champs optionnels. \\
+\texttt{test\_pipeline.py} & 2 & Orchestration complète avec mocks et propagation de l'indicateur PHI. \\ \bottomrule
+\end{tabular}
+\caption{Répartition des 31 tests automatisés dans \texttt{tests/unit/}}
+\end{table}
+
+\subsection{Mesure Détaillée de la Couverture (\texttt{pytest-cov})}
+L'exécution de \texttt{pytest -v --cov-report=html} génère simultanément le rapport console, \texttt{coverage.xml} (destiné à SonarQube), \texttt{pytest-report.xml} (JUnit) et le rapport visuel \texttt{htmlcov/index.html}. Les résultats mesurés sur l'ensemble du package \texttt{src/medstream} sont les suivants :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Module} & \textbf{Instructions} & \textbf{Non couvertes} & \textbf{Couverture} \\ \midrule
+\texttt{src/medstream/\_\_init\_\_.py} & 2 & 0 & 100\,\% \\
+\texttt{src/medstream/api/\_\_init\_\_.py} & 2 & 0 & 100\,\% \\
+\texttt{src/medstream/api/main.py} & 72 & 2 & 97\,\% \\
+\texttt{src/medstream/core/config.py} & 35 & 0 & 100\,\% \\
+\texttt{src/medstream/core/exceptions.py} & 12 & 0 & 100\,\% \\
+\texttt{src/medstream/core/interfaces.py} & 26 & 6 & 77\,\% \\
+\texttt{src/medstream/schemas/\_\_init\_\_.py} & 2 & 0 & 100\,\% \\
+\texttt{src/medstream/schemas/clinical.py} & 51 & 0 & 100\,\% \\
+\texttt{src/medstream/services/\_\_init\_\_.py} & 5 & 0 & 100\,\% \\
+\texttt{src/medstream/services/extractor.py} & 44 & 3 & 93\,\% \\
+\texttt{src/medstream/services/local\_extractor.py} & 37 & 0 & 100\,\% \\
+\texttt{src/medstream/services/pipeline.py} & 21 & 0 & 100\,\% \\
+\texttt{src/medstream/services/sanitizer.py} & 25 & 1 & 96\,\% \\
+\texttt{src/medstream/utils/logger.py} & 13 & 0 & 100\,\% \\ \midrule
+\textbf{TOTAL} & \textbf{347} & \textbf{12} & \textbf{97\,\%} \\ \bottomrule
+\end{tabular}
+\caption{Rapport de couverture mesuré par \texttt{pytest-cov} (seuil SonarQube requis : $\ge 80\,\%$)}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 5. CONTRÔLE STATIQUE, SONARQUBE & GESTION DES DÉPENDANCES
+% ------------------------------------------------------------------------------
+\section{Qualité Statique (Black, Ruff) et Préparation SonarQube}
+
+\subsection{Résultats des Contrôles Ruff et Black}
+Les vérifications automatisées exécutées via l'environnement virtuel \texttt{.venv} du projet (et centralisées dans \texttt{scripts/check\_quality.ps1}) confirment une conformité intégrale :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{Black :} \texttt{24 files would be left unchanged} --- 100\,\% conforme au style PEP 8.
+    \item \textbf{Ruff :} \texttt{All checks passed!} --- 0 erreur syntaxique, 0 import inutilisé, tri \texttt{isort} conforme.
+    \item \textbf{Pytest :} \texttt{31 passed in 2.07s} --- 100\,\% de succès, couverture globale de \textbf{97\,\%}.
+\end{itemize}
+
+\subsection{Configuration SonarQube Cloud (\texttt{sonar-project.properties})}
+Le fichier \texttt{sonar-project.properties} a été créé à la racine du projet pour connecter directement le dépôt à SonarQube Cloud et au pipeline GitHub Actions (Phase 5) :
+\begin{lstlisting}[language=Python]
+sonar.projectKey=medstream-ai
+sonar.projectName=MedStream AI
+sonar.projectVersion=0.2.0
+
+sonar.sources=src
+sonar.tests=tests
+sonar.sourceEncoding=UTF-8
+
+sonar.python.coverage.reportPaths=coverage.xml
+sonar.python.xunit.reportPath=pytest-report.xml
+sonar.exclusions=.venv/**,htmlcov/**,reports/**,docs/**,scripts/**
+sonar.qualitygate.wait=true
+\end{lstlisting}
+
+\subsection{Séparation des Dépendances (\texttt{requirements.txt} vs \texttt{requirements-dev.txt})}
+Conformément au \textit{TP Intégrateur (Section 6.3 \& 6.4)}, les dépendances ont été séparées en deux fichiers distincts :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{\texttt{requirements.txt} (Production) :} Uniquement les bibliothèques nécessaires à l'exécution de l'API en production (\texttt{fastapi}, \texttt{uvicorn}, \texttt{pydantic}, \texttt{pydantic-settings}, \texttt{pyyaml}, \texttt{python-dotenv}, \texttt{prometheus-client}, \texttt{prometheus-fastapi-instrumentator}).
+    \item \textbf{\texttt{requirements-dev.txt} (Développement \& CI) :} Inclut \texttt{requirements.txt} ainsi que les outils de test et d'audit (\texttt{pytest}, \texttt{pytest-cov}, \texttt{httpx}, \texttt{ruff}, \texttt{black}).
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 6. BILAN ET PROCHAINE PHASE
+% ------------------------------------------------------------------------------
+\section{Bilan de la Phase 2 et Perspectives (Phase 3)}
+
+La Phase 2 dote \textbf{MedStream AI} d'une API FastAPI opérationnelle, instrumentée pour Prometheus, testable hors-ligne grâce au respect des principes SOLID, et couverte à \textbf{97\,\%} par \textbf{31 tests automatisés}. Le projet satisfait dès maintenant les critères d'entrée du Quality Gate SonarQube.
+
+\begin{tcolorbox}[colback=codebg,colframe=teal,title=\textbf{Prochaine étape : Phase 3 (Séance 4) --- MLflow Tracking \& Model Registry}]
+La phase suivante intégrera \textbf{MLflow} afin de tracer les expérimentations, comparer plusieurs configurations/modèles sur un jeu d'évaluation clinique (avec matrice de confusion en artefact), et enregistrer la version optimale sous l'alias \texttt{@champion} dans le \textbf{Model Registry}.
+\end{tcolorbox}
+
+\end{document}
