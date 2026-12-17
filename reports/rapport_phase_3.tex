@@ -1,0 +1,286 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.2cm, right=2.2cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Technique Phase 3},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+\lstdefinestyle{custompython}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=8pt,
+    xrightmargin=8pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=custompython}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} --- Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Phase 3 (Séance 4)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.35cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+
+    \vspace{1.1cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique --- Phase 3 (Séance 4)\par}
+    \vspace{0.25cm}
+    {\itshape Intégration MLOps avec MLflow : Suivi des Expérimentations,\\Comparaison de Modèles, Model Registry (\texttt{@champion}) \& Inférence API\par}
+    \rule{\linewidth}{1.2pt}\par
+
+    \vspace{1.8cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Référentiels appliqués :} Chapitre 1 (Cycle MLOps), TP MLflow, TP Intégrateur (Partie 2)\\[0.2cm]
+        \textbf{Version du Livrable :} v0.3.0 (Branche \texttt{feature/phase3-mlflow-tracking-registry})
+    \end{tcolorbox}
+
+    \vfill
+
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de génération :}\\
+        Décembre 2026
+    \end{minipage}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. OBJECTIFS ET POSITIONNEMENT MLOPS
+% ------------------------------------------------------------------------------
+\section{Contexte et Objectifs de la Phase 3}
+
+Conformément au \textbf{TP MLflow} et à la \textbf{Partie 2 du TP Intégrateur}, la Phase 3 dote le projet \textbf{MedStream AI} d'une véritable chaîne d'\textbf{entraînement continu (CT)} et de \textbf{gouvernance des modèles} via \textbf{MLflow 3.18.2}.
+
+Jusqu'à la Phase 2, le système exposait l'extraction d'entités cliniques via FastAPI. Durant cette Phase 3, nous avons complété l'architecture par un modèle de \textbf{classification de triage clinique} capable d'évaluer automatiquement le niveau de criticité d'un segment dicté :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{\texttt{0 --- ROUTINE} :} Suivi stable, constantes normales, symptômes niés.
+    \item \textbf{\texttt{1 --- TREATMENT} :} Prescription médicamenteuse, renouvellement ou examen programmé.
+    \item \textbf{\texttt{2 --- URGENT} :} Symptômes aigus, détresse respiratoire, douleur thoracique ou alerte clinique immédiate.
+\end{itemize}
+
+Les objectifs pédagogiques et techniques couverts sont :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item Construire un jeu de données cliniques synthétiques reproductible et stratifié (\texttt{src/medstream/ml/dataset.py}).
+    \item Tracer plusieurs expérimentations (\textit{Runs}) avec leurs hyperparamètres, métriques (\texttt{accuracy}, \texttt{f1\_macro}), artefacts visuels (matrices de confusion) et signatures de modèle (\texttt{src/medstream/ml/train.py}).
+    \item Comparer objectivement les modèles et bloquer le pipeline si le seuil minimal (\texttt{f1\_macro} $\ge 0.85$) n'est pas respecté.
+    \item Enregistrer le meilleur modèle dans le \textbf{MLflow Model Registry} sous le nom \texttt{MedStreamTriageClassifier} avec l'alias \textbf{\texttt{@champion}} (\texttt{src/medstream/ml/register.py}).
+    \item Servir le modèle champion en production via l'endpoint FastAPI \texttt{POST /triage} (\texttt{src/medstream/ml/predict.py} et \texttt{src/medstream/api/main.py}).
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 2. ARCHITECTURE MLFLOW ET DONNÉES CLINIQUES
+% ------------------------------------------------------------------------------
+\section{Architecture MLflow \& Jeu de Données Cliniques}
+
+\subsection{Architecture du Tracking Server}
+Pour centraliser les expérimentations et les versions de modèles, le serveur MLflow a été exécuté localement sur le port \texttt{5000} avec séparation claire du stockage des métadonnées et des artefacts (TP MLflow Section 4 \& 7) :
+\begin{lstlisting}[language=bash]
+.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./artifacts --host 127.0.0.1 --port 5000 --workers 1
+\end{lstlisting}
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{Backend Store (\texttt{sqlite:///mlflow.db}) :} Stocke les expériences, les runs, les paramètres, les métriques et le Model Registry.
+    \item \textbf{Artifact Store (\texttt{./artifacts}) :} Conserve les matrices de confusion PNG et les modèles sérialisés (\texttt{cloudpickle}) avec leur signature d'entrée/sortie.
+\end{itemize}
+
+\subsection{Jeu de Données et Extraction de Caractéristiques (\texttt{FeatureUnion})}
+Le module \texttt{src/medstream/ml/dataset.py} génère $120$ segments cliniques synthétiques désidentifiés ($40$ par classe, en français et en anglais), découpés de manière stratifiée ($75\,\%$ entraînement soit $90$ segments, $25\,\%$ validation soit $30$ segments lors de l'exécution de \texttt{train\_and\_track}).
+
+Afin de généraliser efficacement sur la terminologie médicale (racines cliniques, accents, formes fléchies), chaque pipeline candidat combine dans un \texttt{FeatureUnion} :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \texttt{TfidfVectorizer(ngram\_range=(1, 2), strip\_accents="unicode")} pour les mots et bigrammes ;
+    \item \texttt{TfidfVectorizer(analyzer="char\_wb", ngram\_range=(3, 5))} pour les sous-mots.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 3. EXPÉRIMENTATIONS ET COMPARAISON DES MODÈLES
+% ------------------------------------------------------------------------------
+\section{Suivi des Expérimentations et Comparaison dans MLflow}
+
+Quatre candidats de complexité croissante ont été entraînés et journalisés dans l'expérience \texttt{MedStream-Clinical-Triage} :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+\textbf{Run Name} & \textbf{Algorithme} & \textbf{Hyperparamètres Clés} & \textbf{Accuracy} & \textbf{F1-macro} & \textbf{Décision} \\ \midrule
+\textbf{\texttt{LogReg-WordChar}} & \texttt{LogisticRegression} & \texttt{ngram=2, char=3-5, compl.=1} & \textbf{0.9000} & \textbf{0.8993} & \textbf{Sélectionné (@champion)} \\
+\texttt{MultinomialNB-Alpha0.2} & \texttt{MultinomialNB} & \texttt{alpha=0.2, ngram=2, compl.=2} & 0.8667 & 0.8664 & Candidat valide \\
+\texttt{RF-120-16} & \texttt{RandomForest} & \texttt{n\_estimators=120, max\_depth=16} & 0.7667 & 0.7660 & Sous le seuil \\
+\texttt{RF-50-8} & \texttt{RandomForest} & \texttt{n\_estimators=50, max\_depth=8} & 0.7000 & 0.6975 & Sous le seuil \\ \bottomrule
+\end{tabular}
+\caption{Comparaison objective des 4 runs enregistrés dans MLflow}
+\end{table}
+
+\subsection{Interface MLflow Tracking : Tableau Comparatif des Runs}
+La capture ci-dessous, prise directement sur l'interface web MLflow (\texttt{http://127.0.0.1:5000/\#/experiments/1}), montre les 4 exécutions triées par \texttt{f1\_macro} décroissant :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/mlflow_runs_comparison.png}
+    \caption{Capture de l'interface MLflow UI : comparaison des 4 runs de l'expérience \texttt{MedStream-Clinical-Triage}}
+\end{figure}
+
+\subsection{Analyse des Artefacts : Matrice de Confusion}
+Chaque exécution génère et journalise automatiquement sa matrice de confusion via \texttt{mlflow.log\_artifact()}. La figure suivante correspond au modèle retenu (\texttt{LogReg-WordChar}, \texttt{F1 = 0.899}) :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\textwidth]{images/confusion_matrix_best.png}
+    \caption{Matrice de confusion générée pour le meilleur modèle (\texttt{LogReg-WordChar}) sur le jeu de validation}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 4. MODEL REGISTRY ET ALIAS @CHAMPION
+% ------------------------------------------------------------------------------
+\section{Gestion des Versions : Model Registry \& Alias \texttt{@champion}}
+
+Conformément à la \textbf{Section 11 du TP MLflow}, le script \texttt{src/medstream/ml/register.py} automatise la promotion du meilleur modèle :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item Interrogation des runs terminés via \texttt{mlflow.search\_runs(..., filter\_string="attributes.status = 'FINISHED'")}.
+    \item Tri par \texttt{metrics.f1\_macro DESC} puis par simplicité croissante (\texttt{complexity ASC}) en cas d'égalité.
+    \item Enregistrement sous \texttt{MedStreamTriageClassifier} (création de la \textbf{Version 1}).
+    \item Attribution de l'alias stable \texttt{champion} via \texttt{MlflowClient().set\_registered\_model\_alias(...)}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/mlflow_model_registry.png}
+    \caption{Capture du MLflow Model Registry : \texttt{MedStreamTriageClassifier} Version 1 dotée de l'alias \texttt{@champion}}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 5. INTÉGRATION DANS FASTAPI ET TEST EN DIRECT
+% ------------------------------------------------------------------------------
+\section{Inférence via FastAPI (\texttt{POST /triage}) \& Métriques Prometheus}
+
+Le module \texttt{src/medstream/ml/predict.py} charge dynamiquement la version pointée par \texttt{models:/MedStreamTriageClassifier@champion} (avec repli sur l'artefact \texttt{model.joblib} si le serveur MLflow distant n'est pas configuré). L'API FastAPI expose ce service sur l'endpoint \texttt{POST /triage} et incrémente le compteur Prometheus \texttt{medstream\_triage\_predictions\_total}.
+
+Lors du test en direct dans l'interface Swagger UI (\texttt{http://127.0.0.1:8000/docs}) avec l'entrée clinique \textit{« Douleur thoracique aiguë irradiant dans le bras gauche avec dyspnée. »}, l'API a renvoyé un statut \texttt{200 OK} avec la prédiction \texttt{URGENT} (confiance \texttt{0.6942}) servie directement depuis \texttt{models:/MedStreamTriageClassifier@champion} :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/fastapi_swagger_triage.png}
+    \caption{Capture Swagger UI : exécution en direct de \texttt{POST /triage} s'appuyant sur le modèle \texttt{@champion}}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 6. VALIDATION QUALITÉ ET TESTS AUTOMATISÉS
+% ------------------------------------------------------------------------------
+\section{Validation Qualité Logicielle \& Couverture Pytest}
+
+Après les dernières modifications de code, l'ensemble de la chaîne qualité locale a été exécuté avec succès :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Contrôle} & \textbf{Commande} & \textbf{Résultat Observé} \\ \midrule
+\textbf{Black (PEP 8)} & \texttt{python -m black --check src tests} & \textbf{30 fichiers conformes} (0 reformatage requis) \\
+\textbf{Ruff (Linting)} & \texttt{python -m ruff check src tests} & \textbf{All checks passed!} (0 erreur) \\
+\textbf{Pytest (Tests)} & \texttt{python -m pytest -v --cov-report=html} & \textbf{40 passed} en 61.16s (dont 6 tests MLflow + 3 tests \texttt{/triage}) \\
+\textbf{Couverture globale} & \texttt{pytest-cov} (\texttt{src/medstream}) & \textbf{97\,\%} (519 instructions, 18 non couvertes) \\ \bottomrule
+\end{tabular}
+\caption{Synthèse des vérifications automatisées après intégration de la Phase 3}
+\end{table}
+
+Les modules ajoutés en Phase 3 atteignent les niveaux de couverture suivants :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \texttt{src/medstream/ml/dataset.py} : \textbf{100\,\%}
+    \item \texttt{src/medstream/ml/train.py} : \textbf{100\,\%}
+    \item \texttt{src/medstream/ml/register.py} : \textbf{96\,\%}
+    \item \texttt{src/medstream/ml/predict.py} : \textbf{89\,\%}
+    \item \texttt{src/medstream/api/main.py} : \textbf{98\,\%}
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% 7. CONCLUSION ET PROCHAINE PHASE
+% ------------------------------------------------------------------------------
+\section{Bilan et Prochaine Étape (Phase 4)}
+
+La Phase 3 valide l'intégration complète du cycle de vie MLOps autour de MLflow dans \textbf{MedStream AI} : traçabilité des paramètres et métriques, comparaison reproductible des modèles, archivage des artefacts graphiques, gestion des versions via le Model Registry (\texttt{@champion}) et exposition en inférence REST sous FastAPI.
+
+\begin{tcolorbox}[colback=codebg,colframe=teal,title=\textbf{Prochaine étape : Phase 4 (Séance 5) --- Tests de Performance JMeter \& Docker}]
+La phase suivante portera sur l'écriture du plan de charge \textbf{Apache JMeter} (\texttt{performance/test.jmx}), la validation automatisée du P95 ($\le 500$\,ms) et du taux d'erreur ($\le 1\,\%$), la comparaison de scalabilité entre $1$ et $4$ workers Uvicorn, et la conteneurisation de l'application avec \textbf{Docker}.
+\end{tcolorbox}
+
+\end{document}
