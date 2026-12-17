@@ -1,0 +1,14 @@
+services:
+  medstream-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: medstream-ai:v0.4.0
+    container_name: medstream-api
+    ports:
+      - "8001:8000"
+    environment:
+      - ENVIRONMENT=production
+      - EXTRACTOR_MODE=local
+      - ENABLE_PHI_REDACTION=true
+    restart: unless-stopped

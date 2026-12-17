@@ -1,0 +1,268 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.2cm, right=2.2cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Technique Phase 4},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+\lstdefinestyle{custompython}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=8pt,
+    xrightmargin=8pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=custompython}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} --- Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Phase 4 (Séance 5)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.35cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+
+    \vspace{1.1cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique --- Phase 4 (Séance 5)\par}
+    \vspace{0.25cm}
+    {\itshape Validation des Performances sous Charge (Apache JMeter),\\Optimisation Multi-Workers (1 vs 4) \& Conteneurisation Docker Multi-Stage\par}
+    \rule{\linewidth}{1.2pt}\par
+
+    \vspace{1.8cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Référentiels appliqués :} Chapitre 1 (Slide 4), TP Apache JMeter, TP Intégrateur (Partie 5)\\[0.2cm]
+        \textbf{Version du Livrable :} v0.4.0 (Branche \texttt{feature/phase4-jmeter-docker})
+    \end{tcolorbox}
+
+    \vfill
+
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de génération :}\\
+        Décembre 2026
+    \end{minipage}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. OBJECTIFS DE LA PHASE 4
+% ------------------------------------------------------------------------------
+\section{Contexte et Objectifs de la Phase 4}
+
+Conformément au \textbf{TP Apache JMeter} et à la \textbf{Partie 5 du TP Intégrateur}, un système intelligent ne peut être déployé en production qu'après avoir démontré sa tenue sous charge et sa portabilité d'exécution.
+
+La Phase 4 poursuit quatre objectifs précis :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item Concevoir un scénario de test paramétrable sous \textbf{Apache JMeter 5.6.3} (\texttt{performance/test.jmx}) ciblant l'endpoint \texttt{POST /predict}.
+    \item Automatiser le contrôle des critères d'acceptation (\texttt{performance/check\_results.py} : taux d'erreur $\le 1\,\%$ et temps de réponse $P95 \le 500\text{ ms}$).
+    \item Mesurer le seuil de saturation via des scénarios \textbf{Charge}, \textbf{Stress} et \textbf{Pic}, et quantifier le gain d'une exécution multi-processus (\textbf{1 worker vs 4 workers} Uvicorn).
+    \item Empaqueter l'application dans un \textbf{conteneur Docker multi-stage} léger, sécurisé (utilisateur non-root) et doté d'un \texttt{HEALTHCHECK}, puis vérifier son fonctionnement réel.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 2. SCÉNARIO JMETER ET VALIDATION AUTOMATISÉE
+% ------------------------------------------------------------------------------
+\section{Architecture des Tests de Performance (Apache JMeter)}
+
+\subsection{Plan de Test Paramétré (\texttt{performance/test.jmx})}
+Le plan JMeter utilise des propriétés dynamiques (\texttt{\$\{\_\_P(threads,20)\}}, \texttt{\$\{\_\_P(rampup,5)\}}, \texttt{\$\{\_\_P(loops,10)\}}) permettant d'exécuter exactement le même fichier \texttt{.jmx} pour :
+\begin{itemize}[leftmargin=1.3cm]
+    \item Le test rapide du pipeline CI/CD ($20$ utilisateurs, $5\text{ s}$ de montée, $10$ boucles $= 200$ requêtes).
+    \item Les campagnes intensives de Charge ($50$ utilisateurs), Stress A/B ($100$ / $200$ utilisateurs) et Pic brutal ($500$ utilisateurs en $1\text{ s}$).
+\end{itemize}
+Chaque requête envoie un segment clinique JSON avec l'en-tête \texttt{Content-Type: application/json} et une \texttt{ResponseAssertion} vérifiant le code retour HTTP \texttt{200}.
+
+\subsection{Validation Automatisée des Seuils SLA (\texttt{performance/check\_results.py})}
+Conformément à la Section 10.3 du TP Intégrateur, le script \texttt{performance/check\_results.py} parse le fichier \texttt{results.jtl} généré par JMeter, calcule le taux d'erreur, la moyenne, le débit et le 95\textsuperscript{e} percentile ($P95$), et lève une exception bloquante \texttt{ValueError("Performance validation failed")} si $\text{error\_rate} > 0.01$ ou $P95 > 500\text{ ms}$.
+
+% ------------------------------------------------------------------------------
+% 3. RÉSULTATS DES BENCHMARKS ET COMPARAISON 1 VS 4 WORKERS
+% ------------------------------------------------------------------------------
+\section{Analyse des Résultats \& Comparaison 1 vs 4 Workers}
+
+\subsection{Campagne Complète sur 1 Worker Uvicorn}
+Les tests exécutés en local avec JMeter 5.6.3 (mode non-GUI \texttt{-n}) face à un processus Uvicorn unique donnent les mesures suivantes :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Scénario (1 Worker)} & \textbf{Utilisateurs} & \textbf{Requêtes} & \textbf{Erreurs} & \textbf{Moy. (ms)} & \textbf{P95 (ms)} & \textbf{Débit (req/s)} \\ \midrule
+\textbf{CI Standard} & 20 & 200 & 0\,\% & 3.13 & \textbf{4} & 42.78 \\
+\textbf{Charge} & 50 & 1\,000 & 0\,\% & 2.83 & \textbf{6} & 206.83 \\
+\textbf{Stress A} & 100 & 2\,000 & 0\,\% & 4.32 & \textbf{15} & 415.37 \\
+\textbf{Stress B} & 200 & 4\,000 & 0\,\% & 173.75 & \textbf{302} & 508.65 \\
+\textbf{Pic (ramp-up 1s)} & 500 & 5\,000 & 0\,\% & 866.91 & \textbf{1\,612} & 492.47 \\ \bottomrule
+\end{tabular}
+\caption{Mesures de performance Apache JMeter sur 1 worker Uvicorn}
+\end{table}
+
+\textbf{Identification du seuil de saturation :} Jusqu'à $200$ utilisateurs simultanés, le $P95$ reste sous la limite des $500\text{ ms}$ ($302\text{ ms}$). Lors du scénario \textbf{Pic} à $500$ utilisateurs en $1\text{ s}$, la latence moyenne passe à $866.91\text{ ms}$, le $P95$ atteint $1\,612\text{ ms}$ ($> 500\text{ ms}$) et le débit plafonne autour de $492\text{ req/s}$, marquant la saturation CPU du worker unique.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/jmeter_dashboard_ci.png}
+    \caption{Capture du tableau de bord HTML Apache JMeter (scénario CI Standard : 200 requêtes, Apdex 1.000, $P95 = 4\text{ ms}$)}
+\end{figure}
+
+\subsection{Comparaison d'Optimisation : 1 Worker vs 4 Workers (\texttt{--workers 4})}
+Conformément à la Section 11 du TP JMeter, l'API a été relancée avec 4 workers (\texttt{uvicorn ... --workers 4}) et soumise aux mêmes scénarios :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Scénario} & \textbf{Indicateur} & \textbf{1 Worker} & \textbf{4 Workers} & \textbf{Évolution} \\ \midrule
+\textbf{Charge (50 users)} & Moyenne / P95 & 2.83 ms / 6 ms & 3.01 ms / 4 ms & P95 $-33.3\,\%$ \\
+ & Débit & 206.83 req/s & 207.64 req/s & $+0.4\,\%$ \\ \midrule
+\textbf{Stress A (100 users)} & Moyenne / P95 & 4.32 ms / 15 ms & 6.09 ms / 13 ms & P95 $-13.3\,\%$ \\
+ & Débit & 415.37 req/s & 391.01 req/s & $-5.9\,\%$ \\ \midrule
+\textbf{Stress B (200 users)} & Moyenne & 173.75 ms & \textbf{26.63 ms} & \textbf{$-84.7\,\%$} \\
+ & \textbf{P95} & \textbf{302 ms} & \textbf{76 ms} & \textbf{$-74.8\,\%$} \\
+ & \textbf{Débit} & 508.65 req/s & \textbf{834.72 req/s} & \textbf{$+64.1\,\%$} \\ \midrule
+\textbf{Pic (500 users, 1s)} & Moyenne & 866.91 ms & \textbf{595.44 ms} & \textbf{$-31.3\,\%$} \\
+ & P95 & 1\,612 ms & 1\,575 ms & $-2.3\,\%$ \\
+ & Débit & 492.47 req/s & \textbf{624.53 req/s} & \textbf{$+26.8\,\%$} \\ \bottomrule
+\end{tabular}
+\caption{Comparaison des performances Uvicorn : 1 worker vs 4 workers}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/jmeter_percentiles_4w_pic.png}
+    \caption{Courbe des percentiles de temps de réponse JMeter (scénario Pic 500 utilisateurs sur 4 workers)}
+\end{figure}
+
+\subsection{Trois Pistes d'Optimisation Complémentaires}
+En complément du passage à 4 workers (qui a réduit le $P95$ de $74.8\,\%$ à 200 utilisateurs), trois axes d'optimisation sont identifiés pour le passage à l'échelle :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item \textbf{Mise en cache applicative / Redis} pour les segments répétitifs fréquents et pré-compilation globale des expressions régulières PHI.
+    \item \textbf{Déploiement derrière un Load Balancer / Nginx ou Kubernetes HPA} afin de répartir les pics $>500$ utilisateurs sur plusieurs réplicas de conteneurs.
+    \item \textbf{File asynchrone (Worker queue)} pour découpler les appels LLM externes longs de la boucle événementielle HTTP.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 4. CONTENEURISATION DOCKER MULTI-STAGE
+% ------------------------------------------------------------------------------
+\section{Conteneurisation Docker Multi-Stage}
+
+\subsection{Architecture du \texttt{Dockerfile} et Séparation Prod/Dev}
+Afin d'obtenir une image portable, sécurisée et légère, le \texttt{Dockerfile} adopte une construction en deux étapes (\textit{multi-stage}) fondée sur \texttt{python:3.12-slim} :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{Stage 1 (\texttt{builder}) :} Installe exclusivement les dépendances de production (\texttt{requirements.txt}, sans \texttt{mlflow} ni outils de dev) dans \texttt{/install}, et entraîne le modèle champion (\texttt{LogReg-WordChar}) pour produire \texttt{/build/model.joblib}.
+    \item \textbf{Stage 2 (\texttt{runtime}) :} Copie uniquement \texttt{/install}, \texttt{model.joblib}, \texttt{src/} et \texttt{config/}. Exécute le serveur Uvicorn sous un utilisateur non-privilégié (\texttt{appuser}) avec un \texttt{HEALTHCHECK} intégré sur \texttt{/health}.
+\end{itemize}
+
+Cette séparation stricte entre \texttt{requirements.txt} et \texttt{requirements-dev.txt} a permis de maintenir l'image finale \texttt{medstream-ai:v0.4.0} à \textbf{132\,Mo} de contenu (\textbf{570\,Mo} sur disque). Un fichier \texttt{docker-compose.yml} et un \texttt{.dockerignore} complètent la configuration.
+
+\subsection{Validation en Direct du Conteneur}
+L'image \texttt{medstream-ai:v0.4.0} a été construite et démarrée sur le port \texttt{8001:8000} (\texttt{medstream-container}), passant au statut Docker \texttt{(healthy)}. Les tests en direct sur le conteneur ont validé :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \texttt{GET /health} $\to$ \texttt{\{"status":"UP","version":"0.3.0","extractor":"LocalClinicalExtractor","phi\_redaction\_enabled":true\}}
+    \item \texttt{POST /triage} $\to$ \texttt{\{"triage\_class\_id":2,"triage\_label":"URGENT","confidence":0.6728,"model\_source":"model.joblib"\}}
+    \item \texttt{POST /predict} via Swagger UI (\texttt{http://127.0.0.1:8001/docs}) $\to$ HTTP \texttt{200 OK} avec extraction des entités \texttt{toux}, \texttt{douleur thoracique (NEGATED)} et \texttt{amoxicilline 500mg}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/docker_container_swagger.png}
+    \caption{Exécution en direct de \texttt{POST /predict} dans Swagger UI depuis le conteneur Docker \texttt{medstream-container}}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 5. QUALITÉ LOGICIELLE & PROCHAINE PHASE
+% ------------------------------------------------------------------------------
+\section{Validation Qualité et Perspectives (Phase 5)}
+
+Suite aux ajouts de la Phase 4 (incluant \texttt{tests/unit/test\_performance.py}), tous les contrôles qualité restent au vert :
+\begin{itemize}[leftmargin=1.3cm]
+    \item \textbf{Black :} \texttt{32 files would be left unchanged} (0 anomalie PEP 8).
+    \item \textbf{Ruff :} \texttt{All checks passed!}
+    \item \textbf{Pytest :} \textbf{44 passed} en 30.63s, couverture globale de \textbf{97\,\%} (518 instructions, 18 non couvertes).
+\end{itemize}
+
+\begin{tcolorbox}[colback=codebg,colframe=teal,title=\textbf{Prochaine étape : Phase 5 (Séance 6) --- CI/CD GitHub Actions \& Déploiement Cloud}]
+La prochaine phase automatisera l'ensemble de la chaîne validée (\texttt{quality} $\to$ \texttt{tests} $\to$ \texttt{sonarqube} $\to$ \texttt{training} $\to$ \texttt{performance} $\to$ \texttt{deploy}) via \textbf{GitHub Actions} vers un hébergement Cloud (\textbf{Azure App Service} ou équivalent) avec exécution de \textit{Smoke Tests} post-déploiement.
+\end{tcolorbox}
+
+\end{document}

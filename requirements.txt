@@ -9,4 +9,3 @@ joblib>=1.4.0
 numpy>=1.26.0
 prometheus-client>=0.20.0
 prometheus-fastapi-instrumentator>=7.0.0
-mlflow>=3.0.0,<4.0.0

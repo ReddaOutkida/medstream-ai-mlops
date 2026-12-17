@@ -9,14 +9,13 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import mlflow.sklearn
 from pydantic import BaseModel, Field
 
 from medstream.ml.dataset import CLASS_LABELS
-from medstream.ml.register import REGISTERED_MODEL_NAME
 from medstream.utils.logger import setup_logger
 
 logger = setup_logger("medstream.ml.predict")
+REGISTERED_MODEL_NAME = "MedStreamTriageClassifier"
 
 
 class TriagePrediction(BaseModel):
@@ -39,6 +38,9 @@ def load_triage_model(
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
     if tracking_uri:
         try:
+            import mlflow
+            import mlflow.sklearn
+
             mlflow.set_tracking_uri(tracking_uri)
             uri = f"models:/{model_name}@{alias}"
             model = mlflow.sklearn.load_model(uri)
