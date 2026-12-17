@@ -85,3 +85,4 @@ artifacts/
 artifacts_tmp/
 model.joblib
 confusion*.png
+!reports/images/*.png
