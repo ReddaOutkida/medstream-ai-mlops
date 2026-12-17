@@ -46,14 +46,14 @@ nosetests.xml
 coverage.json
 .hypothesis/
 
-# LaTeX build artifacts (keep .tex and .pdf in reports/)
-reports/*.aux
-reports/*.log
-reports/*.toc
-reports/*.out
-reports/*.fls
-reports/*.fdb_latexmk
-reports/*.synctex.gz
+# LaTeX build artifacts (keep .tex, .pdf, and images in reports/)
+reports/**/*.aux
+reports/**/*.log
+reports/**/*.toc
+reports/**/*.out
+reports/**/*.fls
+reports/**/*.fdb_latexmk
+reports/**/*.synctex.gz
 
 # Linters & Type Checking
 .ruff_cache/
@@ -85,4 +85,4 @@ artifacts/
 artifacts_tmp/
 model.joblib
 confusion*.png
-!reports/images/*.png
+!reports/**/*.png
