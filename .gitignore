@@ -86,3 +86,10 @@ artifacts_tmp/
 model.joblib
 confusion*.png
 !reports/**/*.png
+
+# JMeter transient run outputs
+performance/runs/
+performance/rapport_*/
+results.jtl
+jmeter-report/
+jmeter.log
