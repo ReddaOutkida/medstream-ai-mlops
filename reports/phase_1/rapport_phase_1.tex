@@ -9,6 +9,7 @@
 \usepackage{lmodern}
 \usepackage{geometry}
 \geometry{top=2.5cm, bottom=2.5cm, left=2.3cm, right=2.3cm}
+\setlength{\emergencystretch}{3em}
 
 \usepackage{graphicx}
 \usepackage{xcolor}
@@ -227,22 +228,23 @@ Le système se structure en 10 couches interconnectées :
 \subsection{Structure Standardisée du Dépôt (Cookiecutter Data Science)}
 Le projet rompt avec les architectures informelles (scripts en vrac, notebooks isolés) et adopte une structure professionnelle modulaire :
 \begin{tcolorbox}[colback=codebg,colframe=codeborder,title=\textbf{Arborescence du Projet MedStream AI}]
-\small\ttfamily
-MedStream AI/\\
-├── config/             \# Paramètres décorrélés du code (settings.yaml)\\
-├── docs/               \# Cadrage métier, architecture cible et synthèses\\
-├── scripts/            \# Scripts d'automatisation qualité (check\_quality.ps1)\\
-├── src/medstream/      \# Code source du package Python principal\\
-│   ├── core/           \# Interfaces abstraites, exceptions et config typée\\
-│   ├── schemas/        \# Schémas Pydantic v2 de validation contractuelle\\
-│   ├── services/       \# Services métier découplés (sanitizer, extractor, pipeline)\\
-│   └── utils/          \# Logger structuré et fonctions utilitaires\\
-├── tests/              \# Suite de tests automatisés (Pytest)\\
-│   └── unit/           \# Tests unitaires isolés (schémas, sanitizer, pipeline)\\
-├── .env.example        \# Modèle des variables d'environnement\\
-├── .gitignore          \# Protection des secrets et données de santé\\
-├── pyproject.toml      \# Configuration unique : packaging, Ruff, Black, Pytest\\
-└── README.md           \# Documentation d'accueil et badges de statut
+\begin{verbatim}
+MedStream AI/
+|-- config/             # Parametres decorreles du code (settings.yaml)
+|-- docs/               # Cadrage metier, architecture cible et syntheses
+|-- scripts/            # Scripts d'automatisation qualite (check_quality.ps1)
+|-- src/medstream/      # Code source du package Python principal
+|   |-- core/           # Interfaces abstraites, exceptions et config typee
+|   |-- schemas/        # Schemas Pydantic v2 de validation contractuelle
+|   |-- services/       # Services metier decouples (sanitizer, extractor, pipeline)
+|   `-- utils/          # Logger structure et fonctions utilitaires
+|-- tests/              # Suite de tests automatises (Pytest)
+|   `-- unit/           # Tests unitaires isoles (schemas, sanitizer, pipeline)
+|-- .env.example        # Modele des variables d'environnement
+|-- .gitignore          # Protection des secrets et donnees de sante
+|-- pyproject.toml      # Configuration unique : packaging, Ruff, Black, Pytest
+`-- README.md           # Documentation d'accueil et badges de statut
+\end{verbatim}
 \end{tcolorbox}
 
 \subsection{Gestion Moderne des Dépendances (\texttt{pyproject.toml})}
