@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     assemblyai_speech_model: str = "universal-3-6-pro"
 
     # Fournisseur LLM Inférence
+    extractor_mode: str = "auto"  # "auto", "local", or "gemini"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gemini_temperature: float = 0.1
