@@ -18,6 +18,7 @@ from medstream import __version__
 from medstream.core.config import Settings, get_settings
 from medstream.core.exceptions import LLMExtractionError
 from medstream.core.interfaces import ClinicalExtractionProvider
+from medstream.ml.predict import TriagePrediction, load_triage_model, predict_triage
 from medstream.schemas.clinical import ClinicalExtractionResponse
 from medstream.services.extractor import GeminiClinicalExtractor
 from medstream.services.local_extractor import LocalClinicalExtractor
@@ -39,6 +40,22 @@ EXTRACTED_ENTITIES_TOTAL = Counter(
     "Nombre total d'entités médicales extraites par catégorie",
     ["entity_type"],
 )
+
+TRIAGE_PREDICTIONS_TOTAL = Counter(
+    "medstream_triage_predictions_total",
+    "Nombre total de prédictions de triage clinique par classe",
+    ["triage_label"],
+)
+
+
+class TriageRequest(BaseModel):
+    """Contrat d'entrée pour le classifieur ML de triage clinique."""
+
+    transcript: str = Field(
+        ...,
+        min_length=1,
+        description="Segment clinique à classifier (ROUTINE, TREATMENT ou URGENT)",
+    )
 
 
 class ClinicalAnalysisRequest(BaseModel):
@@ -188,6 +205,31 @@ def create_app() -> FastAPI:
     ) -> ClinicalExtractionResponse:
         """Endpoint compatible avec les plans de test JMeter et conventions du TP."""
         return _execute_analysis(payload, pipeline)
+
+    @application.post(
+        "/triage",
+        response_model=TriagePrediction,
+        tags=["Classification Triage MLflow"],
+        summary="Classifier le niveau d'urgence clinique (modèle @champion)",
+    )
+    def triage_segment(payload: TriageRequest) -> TriagePrediction:
+        """Prédit le niveau de triage (`ROUTINE`, `TREATMENT`, `URGENT`) via le modèle champion."""
+        cleaned = payload.transcript.strip()
+        if not cleaned:
+            raise HTTPException(
+                status_code=422,
+                detail="Le champ 'transcript' ne peut pas être vide.",
+            )
+        try:
+            bundle = load_triage_model()
+            prediction = predict_triage(cleaned, model_bundle=bundle)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+            ) from exc
+        TRIAGE_PREDICTIONS_TOTAL.labels(triage_label=prediction.triage_label).inc()
+        return prediction
 
     return application
 
