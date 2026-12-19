@@ -12,17 +12,28 @@ from pathlib import Path
 from typing import Any
 
 
+def _resolve_jtl_path(jtl_path: str, allowed_root: Path | None = None) -> Path:
+    """Résout et valide le chemin du fichier JTL pour prévenir toute traversée de répertoire."""
+    resolved = Path(jtl_path).resolve()
+    if allowed_root is not None:
+        root_resolved = allowed_root.resolve()
+        if not resolved.is_relative_to(root_resolved):
+            raise ValueError(f"Chemin JTL non autorisé hors du répertoire de travail : {jtl_path}")
+    return resolved
+
+
 def analyze_jtl(
     jtl_path: str = "results.jtl",
     max_error_rate: float = 0.01,
     max_p95_ms: float = 500.0,
+    allowed_root: Path | None = None,
 ) -> dict[str, Any]:
     """Analyse un fichier JTL généré par Apache JMeter et vérifie les seuils SLA."""
-    path = Path(jtl_path)
-    if not path.exists():
+    path = _resolve_jtl_path(jtl_path, allowed_root=allowed_root)
+    if not path.is_file():
         raise FileNotFoundError(f"JMeter results file not found: {jtl_path}")
 
-    with open(path, encoding="utf-8") as file:
+    with path.open(encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
 
     if not rows:
@@ -67,5 +78,9 @@ def analyze_jtl(
 
 
 if __name__ == "__main__":  # pragma: no cover
-    target_jtl = sys.argv[1] if len(sys.argv) > 1 else "results.jtl"
-    analyze_jtl(target_jtl)
+    workspace_root = Path.cwd().resolve()
+    raw_name = Path(sys.argv[1]).name if len(sys.argv) > 1 else "results.jtl"
+    safe_target = (workspace_root / raw_name).resolve()
+    if len(sys.argv) > 1 and Path(sys.argv[1]).parent != Path("."):
+        safe_target = (workspace_root / sys.argv[1]).resolve()
+    analyze_jtl(str(safe_target), allowed_root=workspace_root)
