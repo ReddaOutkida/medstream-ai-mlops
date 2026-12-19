@@ -39,6 +39,8 @@ COPY --from=builder /install /usr/local
 COPY --from=builder /build/model.joblib /app/model.joblib
 COPY src/ ./src/
 COPY config/ ./config/
+COPY templates/ ./templates/
+COPY static/ ./static/
 
 RUN chown -R appuser:appgroup /app
 USER appuser
