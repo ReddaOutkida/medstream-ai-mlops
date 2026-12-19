@@ -1,0 +1,306 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.2cm, right=2.2cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Technique Phase 5},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+\lstdefinestyle{customyaml}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=8pt,
+    xrightmargin=8pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=customyaml}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} --- Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Phase 5 (Séance 6)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.35cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+
+    \vspace{1.1cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique --- Phase 5 (Séance 6)\par}
+    \vspace{0.25cm}
+    {\itshape Intégration \& Déploiement Continu (GitHub Actions),\\Qualité Statique SonarQube Cloud (Quality Gate) \& Mise en Production Cloud sur Render\par}
+    \rule{\linewidth}{1.2pt}\par
+
+    \vspace{1.8cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Référentiels appliqués :} Chapitre 2 \& 3 (CI/CD, Quality Gate, Cloud), TP Intégrateur (Partie 6)\\[0.2cm]
+        \textbf{Dépôt GitHub :} \texttt{ReddaOutkida/medstream-ai-mlops}\\[0.2cm]
+        \textbf{URL Production :} \url{https://medstream-ai-mlops.onrender.com}\\[0.2cm]
+        \textbf{Version du Livrable :} \texttt{v0.5.0} (Branches \texttt{feature/phase5-cicd-render} $\rightarrow$ \texttt{develop} $\rightarrow$ \texttt{main})
+    \end{tcolorbox}
+
+    \vfill
+
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de génération :}\\
+        Décembre 2026
+    \end{minipage}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. CONTEXTE ET OBJECTIFS DE LA PHASE 5
+% ------------------------------------------------------------------------------
+\section{Contexte et Objectifs de la Phase 5}
+
+Après avoir validé l'API REST FastAPI (Phase 2), le suivi d'expériences et le registre de modèles MLflow (Phase 3), puis les tests de performance sous Apache JMeter et la conteneurisation Docker multi-stage (Phase 4), la \textbf{Phase 5 (Séance 6)} met en place l'automatisation complète du cycle de livraison MLOps selon les principes \textbf{CI/CD/CT} étudiés en cours et dans la \textbf{Partie 6 du TP Intégrateur}.
+
+Les objectifs poursuivis durant cette phase sont les suivants :
+\begin{enumerate}[leftmargin=1.3cm]
+    \item \textbf{Corriger les vulnérabilités et dettes techniques} remontées par l'analyse statique initiale sur \textbf{SonarQube Cloud} (Path Traversal, dépendances non figées, construction Docker sans \texttt{--only-binary :all:}, expressions régulières sujettes au backtracking).
+    \item \textbf{Configurer la gouvernance qualité continue} via \texttt{sonar-project.properties}, l'export des rapports Cobertura (\texttt{coverage.xml}) et JUnit (\texttt{pytest-report.xml}), et le blocage automatique sur le \textbf{Quality Gate}.
+    \item \textbf{Orchestrer un pipeline GitHub Actions complet à 6 jobs chaînés} (\texttt{.github/workflows/ci-cd.yml}) reliant qualité syntaxique, tests automatisés, SonarCloud, ré-entraînement MLflow (\texttt{@champion}), tests de charge Apache JMeter + gate SLA, et déploiement continu.
+    \item \textbf{Déployer le conteneur en production sur le Cloud (Render)} avec déclenchement par \textit{Deploy Hook} sécurisé et vérification automatisée par \textit{smoke tests} HTTP sur l'URL publique.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=codebg,colframe=teal,title={\textbf{Choix architectural Cloud : Basculement vers Render Web Service (Docker)}}]
+Lors de la préparation du déploiement sur Microsoft Azure App Service avec l'abonnement \textit{Azure for Students}, des contraintes de plateforme ont bloqué la création de l'instance : quota nul (limite 0) sur les plans \texttt{F1} et \texttt{B1} en région \textit{France Central}, et restriction de stratégie sur les autres régions. Pour garantir un déploiement Docker reproductible sans blocage d'infrastructure, la cible de production a été basculée vers \textbf{Render} (\texttt{https://medstream-ai-mlops.onrender.com}), qui exécute directement le \texttt{Dockerfile} multi-stage du dépôt avec \texttt{Auto-Deploy} désactivé au profit d'un déclenchement exclusif depuis GitHub Actions.
+\end{tcolorbox}
+
+% ------------------------------------------------------------------------------
+% 2. CORRECTION DES VULNERABILITES ET GOUVERNANCE SONARQUBE CLOUD
+% ------------------------------------------------------------------------------
+\section{Remédiation Sécurité et Gouvernance SonarQube Cloud}
+
+\subsection{Analyse et correction des anomalies initiales}
+
+L'analyse initiale réalisée sur SonarCloud avant la Phase 5 faisait apparaître un \textit{Quality Gate} non calculé (\textit{Not computed}), une note de sécurité \textbf{C} (8 anomalies ouvertes), aucune remontée de couverture de tests, et plusieurs alertes critiques et moyennes. Le tableau~\ref{tab:sonar-fixes} synthétise les corrections implémentées et vérifiées localement.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Synthèse des corrections appliquées suite à l'audit SonarCloud initial}
+    \label{tab:sonar-fixes}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{4.5cm}}
+        \toprule
+        \textbf{Fichier concerné} & \textbf{Sévérité} & \textbf{Anomalie détectée} & \textbf{Remédiation implémentée} \\
+        \midrule
+        \texttt{performance/ check\_results.py} & High (Security) & \textit{Path Traversal} via argument en ligne de commande (\texttt{sys.argv}) & Ajout de \texttt{\_resolve\_jtl\_path()} avec vérification de confinement \texttt{is\_relative\_to()} et test unitaire dédié. \\
+        \addlinespace
+        \texttt{Dockerfile} & Medium (Security) & Absence de \texttt{--only-binary :all:} lors de \texttt{pip install} & Ajout de \texttt{--only-binary :all:} pour interdire l'exécution de \texttt{setup.py} arbitraires à l'installation. \\
+        \addlinespace
+        \texttt{Dockerfile} \& \texttt{requirements.txt} & Medium (Security) & Dépendances sans versions exactes verrouillées & Pin strict de toutes les dépendances de production (ex. \texttt{fastapi==0.168.2}, \texttt{uvicorn==0.58.0}, \texttt{scikit-learn==1.10.0}, \texttt{numpy==2.5.5}). \\
+        \addlinespace
+        \texttt{src/medstream/ services/sanitizer.py} & Medium (Reliability) & Expressions régulières PHI sujettes au backtracking super-linéaire & Réécriture déterministe linéaire de \texttt{PHONE\_REGEX} et \texttt{EMAIL\_REGEX} sans ambiguïté de quantification. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+De plus, afin de supporter l'attribution dynamique du port par Render lors de l'exécution du conteneur, les directives \texttt{CMD} et \texttt{HEALTHCHECK} du \texttt{Dockerfile} ont été adaptées pour utiliser \texttt{\$\{PORT:-8000\}}. La résolution stricte en roues binaires précompilées a été vérifiée avant commit via :
+\begin{lstlisting}[language=bash]
+pip install --dry-run --ignore-installed --only-binary :all: --no-deps -r requirements.txt
+\end{lstlisting}
+Cette commande s'est terminée avec le code de sortie \texttt{0}, confirmant l'absence de compilation source.
+
+\subsection{Configuration \texttt{sonar-project.properties} et diagnostic d'intégration}
+
+Le fichier racine \texttt{sonar-project.properties} relie le dépôt GitHub au projet SonarCloud \texttt{ReddaOutkida\_medstream-ai-mlops} et intègre les rapports générés lors du job \texttt{tests} :
+
+\begin{lstlisting}
+sonar.organization=reddaoutkida
+sonar.projectKey=ReddaOutkida_medstream-ai-mlops
+sonar.projectName=medstream-ai-mlops
+sonar.projectVersion=0.5.0
+sonar.sources=src
+sonar.tests=tests
+sonar.sourceEncoding=UTF-8
+sonar.python.coverage.reportPaths=coverage.xml
+sonar.python.xunit.reportPath=pytest-report.xml
+sonar.exclusions=.venv/**,htmlcov/**,reports/**,docs/**,scripts/**,performance/**
+sonar.qualitygate.wait=true
+\end{lstlisting}
+
+\begin{tcolorbox}[colback=codebg,colframe=navyblue,title={\textbf{Incident résolu en intégration : SonarScanner Exit Code 3}}]
+Lors du premier déclenchement du workflow sur \texttt{main} (run \texttt{50506868722}), l'étape \texttt{SonarQube Cloud Scan} a échoué avec le code de sortie \texttt{3}. L'interrogation de l'API publique SonarCloud (\texttt{/api/components/show}) a révélé que la clé d'organisation attendue par SonarCloud est strictement en minuscules (\texttt{reddaoutkida}) et non \texttt{ReddaOutkida}. La correction de \texttt{sonar.organization=reddaoutkida} et l'omission de \texttt{SONAR\_HOST\_URL} (valeur par défaut native pour SonarQube Cloud dans \texttt{sonarqube-scan-action@v5}) ont permis de valider immédiatement le scan et le Quality Gate dès l'exécution suivante.
+\end{tcolorbox}
+
+\subsection{Évolution Avant / Après sur SonarQube Cloud}
+
+Les figures~\ref{fig:sonar-before} et~\ref{fig:sonar-after} illustrent la progression mesurée entre l'état initial et l'état obtenu après intégration du pipeline CI/CD sur la version \texttt{0.5.0} (commit \texttt{41daf76a}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{"images/sonar screen.png"}
+    \caption{Tableau de bord SonarCloud avant Phase 5 : Quality Gate \textit{Not computed}, 8 anomalies sécurité (note C), couverture non configurée.}
+    \label{fig:sonar-before}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/sonarcloud_summary.png}
+    \caption{Tableau de bord SonarCloud après Phase 5 (\texttt{v0.5.0}) : Quality Gate \textbf{Passed}, note sécurité relevée à \textbf{B} (4 anomalies mineures), 0 bug, 0 hotspot, 0.0\,\% de duplication et \textbf{96.5\,\%} de couverture.}
+    \label{fig:sonar-after}
+\end{figure}
+
+Sur le périmètre \textit{New Code} évalué par le Quality Gate (\texttt{/api/qualitygates/project\_status}), tous les indicateurs sont au vert (\texttt{status: OK}) : couverture du nouveau code à \texttt{100.0\,\%} ($\ge 80\,\%$), densité de lignes dupliquées à \texttt{0.0\,\%} ($\le 3\,\%$), notes \textbf{A} (\texttt{1}) en fiabilité, sécurité et maintenabilité, et \texttt{100.0\,\%} des hotspots de sécurité revus.
+
+% ------------------------------------------------------------------------------
+% 3. PIPELINE CI/CD GITHUB ACTIONS
+% ------------------------------------------------------------------------------
+\section{Architecture du Pipeline CI/CD GitHub Actions}
+
+Le workflow \texttt{.github/workflows/ci-cd.yml} (\textit{MedStream AI MLOps CI-CD}) est déclenché automatiquement à chaque \texttt{push} sur la branche \texttt{main} ainsi que manuellement via \texttt{workflow\_dispatch}. Il enchaîne 6 jobs avec dépendances strictes (\texttt{needs}) afin d'empêcher tout déploiement d'un code non conforme ou sous-performant :
+
+\begin{enumerate}[leftmargin=1.3cm]
+    \item \textbf{\texttt{quality} (11\,s)} : Vérifie le formatage (\texttt{black --check}) et le linting (\texttt{ruff check}) sur \texttt{src}, \texttt{tests} et \texttt{performance/check\_results.py}.
+    \item \textbf{\texttt{tests} (59\,s)} : Exécute la suite complète \texttt{pytest -v --cov=medstream --cov-report=xml --junitxml=pytest-report.xml} (45 tests) et publie l'artefact \texttt{test-reports}.
+    \item \textbf{\texttt{sonarqube} (49\,s, \texttt{needs: [quality, tests]})} : Récupère l'historique Git complet (\texttt{fetch-depth: 0}) et les rapports XML, lance \texttt{SonarSource/sonarqube-scan-action@v5} et bloque tant que le \textit{Quality Gate} n'est pas \texttt{OK}.
+    \item \textbf{\texttt{training} (59\,s, \texttt{needs: sonarqube})} : Exécute l'entraînement et l'enregistrement MLflow (\texttt{medstream.ml.train} puis \texttt{medstream.ml.register} avec promotion \texttt{@champion}), et partage \texttt{model.joblib} et les journaux MLflow en artefacts.
+    \item \textbf{\texttt{performance} (46\,s, \texttt{needs: training})} : Installe Python + dépendances de production, Java 17 (Temurin) et \textbf{Apache JMeter 5.6.3}, démarre l'API FastAPI (\texttt{EXTRACTOR\_MODE=local}), exécute le plan \texttt{performance/test.jmx}, puis valide les seuils SLA via \texttt{python performance/check\_results.py results.jtl} (taux d'erreur $\le 1\,\%$ et $P95 \le 500\text{ ms}$).
+    \item \textbf{\texttt{deploy} (1\,m 34\,s, \texttt{needs: performance})} : Appelle le \textit{Deploy Hook} Render (secret \texttt{RENDER\_DEPLOY\_HOOK\_URL}), patiente pour la reconstruction et la bascule du conteneur Docker, vérifie l'apparition de la version \texttt{0.5.0} sur \texttt{GET /health}, puis exécute les \textit{smoke tests} sur \texttt{/metrics}, \texttt{POST /predict} et \texttt{POST /triage}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/github_actions_pipeline.png}
+    \caption{Graphe d'exécution GitHub Actions complet (Run \texttt{50507473836}, commit \texttt{41daf76} sur \texttt{main}) : les 6 jobs réussis en \textbf{5\,m 56\,s} avec 4 artefacts produits.}
+    \label{fig:gh-actions}
+\end{figure}
+
+Le tableau~\ref{tab:secrets-vars} récapitule les secrets et variables configurés dans les paramètres du dépôt GitHub (\textit{Settings $\rightarrow$ Secrets and variables $\rightarrow$ Actions}) afin de séparer strictement les informations sensibles du code source.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Secrets et variables d'environnement configurés dans GitHub Actions}
+    \label{tab:secrets-vars}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{6.8cm}}
+        \toprule
+        \textbf{Nom} & \textbf{Type GitHub} & \textbf{Rôle dans le pipeline} \\
+        \midrule
+        \texttt{SONAR\_TOKEN} & Repository Secret & Authentification auprès de SonarQube Cloud \\
+        \texttt{SONAR\_HOST\_URL} & Repository Secret & URL du serveur Sonar (\texttt{https://sonarcloud.io}) \\
+        \texttt{RENDER\_DEPLOY\_HOOK\_URL} & Repository Secret & Webhook privé déclenchant le rebuild Docker sur Render \\
+        \texttt{RENDER\_APP\_URL} & Repository Variable & URL publique cible (\url{https://medstream-ai-mlops.onrender.com}) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 4. DEPLOIEMENT CLOUD SUR RENDER ET SMOKE TESTS EN PRODUCTION
+% ------------------------------------------------------------------------------
+\section{Déploiement Cloud sur Render et Validation en Production}
+
+Le service Web Render \texttt{medstream-ai-mlops} déploie l'image Docker multi-stage définie à la racine du projet. Conformément aux bonnes pratiques MLOps, l'option \textit{Auto-Deploy} de Render est réglée sur \texttt{Off} afin d'éviter qu'un commit non testé ne soit mis en production : seul le job \texttt{deploy} de GitHub Actions, exécuté après passage de tous les gates précédents, déclenche la mise en ligne.
+
+La figure~\ref{fig:render-console} montre les journaux de déploiement et de démarrage Uvicorn sur l'infrastructure Render (\texttt{Deploy succeeded | Live} en \texttt{1m 25s}, sondes \texttt{GET /health HTTP/1.1 200 OK}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{"images/render page.png"}
+    \caption{Console Render du service \texttt{medstream-ai-mlops} : construction Docker réussie, démarrage Uvicorn et validation des healthchecks (\texttt{Your service is live}).}
+    \label{fig:render-console}
+\end{figure}
+
+Après la réussite du run CI/CD \texttt{50507473836}, l'interface interactive Swagger UI hébergée en production à l'adresse \url{https://medstream-ai-mlops.onrender.com/docs} a été sollicitée avec un cas clinique réel sur \texttt{POST /triage}. Comme l'illustre la figure~\ref{fig:render-swagger}, le modèle \texttt{model.joblib} embarqué dans l'image Docker répond en \texttt{HTTP 200 OK} avec la classification \texttt{"triage\_label": "URGENT"}, \texttt{"triage\_class\_id": 2} et une confiance de \texttt{0.6728}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/render_live_swagger.png}
+    \caption{Inférence réelle en production sur \texttt{https://medstream-ai-mlops.onrender.com/docs} : requête \texttt{POST /triage} et réponse HTTP \texttt{200 OK}.}
+    \label{fig:render-swagger}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 5. VERIFICATIONS LOCALES, GITFLOW ET BILAN
+% ------------------------------------------------------------------------------
+\section{Contrôles Locaux, GitFlow et Bilan de la Phase 5}
+
+Avant chaque intégration sur \texttt{main}, l'ensemble des garde-fous de qualité a été vérifié localement sur le jeu complet des fichiers modifiés :
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Formatage Black} : \texttt{black --check src tests performance/check\_results.py} $\rightarrow$ 32 fichiers conformes sans modification.
+    \item \textbf{Linting Ruff} : \texttt{ruff check src tests performance/check\_results.py} $\rightarrow$ \texttt{All checks passed!}.
+    \item \textbf{Tests \& Couverture Pytest} : \texttt{pytest -v --cov-report=xml --junitxml=pytest-report.xml} $\rightarrow$ \textbf{45 tests réussis} (y compris le nouveau test de blocage Path Traversal) et \textbf{97\,\%} de couverture locale (518 instructions couvertes à 96.5\,\% mesurés sous SonarCloud).
+    \item \textbf{GitFlow} : développement sur \texttt{feature/phase5-cicd-render}, intégration \texttt{--no-ff} dans \texttt{develop}, puis livraison sur \texttt{main} avec étiquetage \texttt{v0.5.0}.
+\end{itemize}
+
+\subsection{Perspectives pour la Phase 6 (Séance finale)}
+
+Avec une chaîne complète allant du commit jusqu'à la mise en production vérifiée sur Render, le projet est prêt pour la \textbf{Phase 6} consacrée à l'observabilité en exploitation (\textbf{Prometheus} pour le scraping de \texttt{/metrics} et \textbf{Grafana} pour les tableaux de bord de latence, volume PHI caviardé et santé système) ainsi qu'à la consolidation finale pour la soutenance.
+
+\end{document}
