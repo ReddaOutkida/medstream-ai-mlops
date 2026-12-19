@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedStream AI — Clinical Transcription &amp; Entity Extraction Folio</title>
+
+    <!-- Typography: Google Fonts for Stripe Press Warm Humanist Aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+    <!-- Editorial Masthead Header -->
+    <header class="app-header">
+        <div class="brand-section">
+            <h1 class="brand-title">MedStream <em>AI</em></h1>
+            <span class="brand-subtitle">Real-Time Clinical Dictation &amp; Structured Extraction</span>
+        </div>
+        <div class="header-status">
+            <span id="socket-status" class="status-badge badge-disconnected">Connecting</span>
+            <a href="/docs" class="header-link" target="_blank" rel="noopener">API Docs</a>
+        </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="error-banner" style="display: none;">
+        <span id="error-message"></span>
+        <button id="close-error-btn" class="close-btn" aria-label="Dismiss message">&times;</button>
+    </div>
+
+    <!-- Integrated Top Session Control Strip -->
+    <nav class="control-strip" aria-label="Dictation controls">
+        <div class="control-actions">
+            <button id="start-btn" class="btn btn-primary" title="Start or Resume Recording">
+                <svg id="start-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+                <span id="start-btn-label">Start Recording</span>
+            </button>
+            <button id="stop-btn" class="btn btn-danger" disabled title="Pause / Stop Current Recording">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="6" width="12" height="12" rx="0" />
+                </svg>
+                <span id="stop-btn-label">Pause / Stop</span>
+            </button>
+            <button id="new-session-btn" class="btn btn-secondary" style="display: none;" title="Start a fresh recording session with a new session ID">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                </svg>
+                <span>Start New Recording</span>
+            </button>
+        </div>
+
+        <div class="control-telemetry">
+            <div id="recording-badge" class="recording-indicator">Ready</div>
+            <div class="timer-box">
+                <span class="timer-label">Duration</span>
+                <span id="session-timer" class="timer-value">00:00</span>
+            </div>
+        </div>
+
+        <div class="control-colophon">
+            <strong>Medical Disclaimer &amp; Session Continuity</strong>
+            Prototype &mdash; synthetic patient records only. Pausing preserves session context.
+        </div>
+    </nav>
+
+    <!-- Main Two-Column Full-Width Application Workspace -->
+    <main class="app-workspace">
+
+        <!-- Primary Workspace: Spoken Transcript (~68% width) -->
+        <section class="panel-card transcript-panel">
+            <div class="panel-header">
+                <h2><em>Spoken</em> Transcript</h2>
+                <span class="panel-header-tag">AssemblyAI v3 Streaming</span>
+            </div>
+            <div class="transcript-scroll-area">
+
+                <!-- Live Provisional Hypotheses (Dashed Ink Border) -->
+                <div id="partial-transcript" class="live-provisional-box" aria-live="polite"></div>
+
+                <!-- Empty State -->
+                <div id="empty-transcript-state" class="empty-state">
+                    <div class="empty-icon">&#9878;</div>
+                    <strong>Ready for Dictation</strong>
+                    <p>Press &ldquo;Start Recording&rdquo; and speak clinical text to stream live transcription.</p>
+                </div>
+
+                <!-- Committed Finalized Segments Container -->
+                <div id="finalized-list" class="finalized-list"></div>
+
+            </div>
+        </section>
+
+        <!-- Secondary Workspace: Clinical Index, Classification & Entities (~32% width) -->
+        <section class="panel-card insights-panel">
+            <div class="panel-header">
+                <h2><em>Clinical</em> Index &amp; Entities</h2>
+                <span class="panel-header-tag">Gemini + MLflow Triage</span>
+            </div>
+            <div class="insights-body">
+                <!-- Compact Category Legend -->
+                <div class="legend-grid">
+                    <div class="legend-item item-condition">Condition</div>
+                    <div class="legend-item item-anatomy">Anatomy</div>
+                    <div class="legend-item item-medication">Medication</div>
+                    <div class="legend-item item-test">Test / Procedure</div>
+                    <div class="legend-item item-phi">PHI</div>
+                </div>
+
+                <!-- Extracted Entity Cards Container -->
+                <div id="entity-cards-container" class="entity-cards-scroll-area">
+                    <div id="empty-insights-state" class="empty-insights-state">
+                        <div class="empty-insights-icon">&#9878;</div>
+                        <strong>No Clinical Entities Yet</strong>
+                        <p>Extracted clinical entities, triage classification, negated findings, and Google Sheets persistence confirmations will populate here as dictation proceeds.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Confirmation Dialog for Starting New Recording -->
+    <dialog id="new-session-modal" class="editorial-modal" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title">Start New Recording Encounter?</h3>
+            </div>
+            <div class="modal-body">
+                <p class="modal-description">
+                    Starting a new recording session will clear the active workspace and begin a fresh clinical encounter.
+                </p>
+                <div class="modal-note">
+                    <strong>Sheets Archive Safe:</strong> All previously recognized segments and extracted entities remain permanently recorded in Google Sheets under session <code id="modal-session-id">None</code>.
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="btn btn-secondary" type="button">Continue Current Session</button>
+                <button id="modal-confirm-btn" class="btn btn-primary" type="button">Start New Recording</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Scripts -->
+    <script src="/static/js/audio_processor.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

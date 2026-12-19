@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     # Stockage & Persistance
     google_application_credentials: str = "service-account.json"
+    google_service_account_json: str = ""
     google_sheets_spreadsheet_id: str = ""
     google_sheets_worksheet_name: str = "Transcriptions"
 
