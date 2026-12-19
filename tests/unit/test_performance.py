@@ -78,3 +78,16 @@ def test_analyze_jtl_raises_on_empty_or_missing(tmp_path: Path):
 
     with pytest.raises(ValueError, match="No JMeter results"):
         analyze_jtl(str(empty_jtl))
+
+
+def test_analyze_jtl_blocks_path_traversal(tmp_path: Path):
+    """Vérifie le blocage de traversée de répertoire hors de allowed_root."""
+    # Arrange
+    root = tmp_path / "workspace"
+    root.mkdir()
+    outside = tmp_path / "secret.jtl"
+    outside.write_text("timeStamp,elapsed,label,responseCode,success\n", encoding="utf-8")
+
+    # Act & Assert
+    with pytest.raises(ValueError, match="Chemin JTL non autorisé"):
+        analyze_jtl(str(outside), allowed_root=root)
