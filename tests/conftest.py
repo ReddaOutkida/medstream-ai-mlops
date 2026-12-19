@@ -1,6 +1,11 @@
 """Configuration des fixtures globales pour la suite de tests Pytest."""
 
+import os
+
 import pytest
+
+# Garantit que la suite unitaire reste déterministe même si un fichier .env local existe.
+os.environ.setdefault("EXTRACTOR_MODE", "local")
 
 from medstream.schemas.clinical import (
     Certainty,
