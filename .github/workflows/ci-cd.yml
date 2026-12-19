@@ -87,7 +87,6 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
   # ============================================================================
   # JOB 4 : CONTINUOUS TRAINING & MLFLOW MODEL REGISTRY
@@ -211,18 +210,26 @@ jobs:
       - name: Trigger Render deployment via Deploy Hook
         run: |
           curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
-          echo "Render deployment triggered. Waiting 75s for build and startup..."
-          sleep 75
+          echo "Render deployment triggered. Waiting 90s for Docker build and swap..."
+          sleep 90
 
       - name: Smoke tests on live Render URL
         env:
           APP_URL: ${{ vars.RENDER_APP_URL }}
         run: |
-          curl --fail --max-time 30 \
-            --retry 15 \
-            --retry-all-errors \
-            --retry-delay 10 \
-            "$APP_URL/health"
+          for i in {1..16}; do
+            BODY=$(curl -fs --max-time 20 "$APP_URL/health" || true)
+            echo "Attempt $i: $BODY"
+            if echo "$BODY" | grep -qE '"version": *"0\.5\.0"'; then
+              echo "Render service live on version 0.5.0!"
+              break
+            fi
+            if [ "$i" -eq 16 ]; then
+              echo "Timed out waiting for version 0.5.0 on Render; testing latest healthy response."
+              curl --fail --max-time 30 "$APP_URL/health"
+            fi
+            sleep 15
+          done
 
           curl --fail --max-time 30 "$APP_URL/metrics" | head -n 20
 
