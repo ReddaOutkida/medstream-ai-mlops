@@ -72,3 +72,36 @@ Le code dans `src/medstream/` est découpé selon les principes de conception or
 - **L (Liskov Substitution)** : Remplacement transparent des fournisseurs d'extraction via l'interface `ClinicalExtractionProvider`.
 - **I (Interface Segregation)** : Interfaces fines et spécialisées (`TranscriptionProvider`, `SanitizerProvider`, etc.).
 - **D (Dependency Inversion)** : Injection des abstractions dans le pipeline métier.
+
+---
+
+## 🌐 API en Production & Chaîne MLOps (`v1.0.0`)
+
+- **API Live (Render Docker)** : https://medstream-ai-mlops.onrender.com/docs
+- **Endpoints exposés** : `GET /`, `GET /health`, `POST /analyze`, `POST /predict`, `POST /triage` (modèle `@champion` MLflow), `GET /metrics` (Prometheus)
+- **Qualité SonarQube Cloud** : Quality Gate `Passed` (`ReddaOutkida_medstream-ai-mlops`, couverture > 96%)
+- **Pipeline CI/CD GitHub Actions** (`.github/workflows/ci-cd.yml`) : 6 jobs chaînés (`quality` → `tests` → `sonarqube` → `training` → `performance` → `deploy`)
+
+---
+
+## 📊 Observabilité Continue (Prometheus & Grafana)
+
+```powershell
+cd monitoring
+docker compose up -d
+```
+- **Prometheus** : http://localhost:9090 (scrape HTTPS de `medstream-ai-mlops.onrender.com/metrics` toutes les 15s)
+- **Grafana** : http://localhost:3000 (`admin` / `admin`) — Dashboard *MedStream AI — Production Monitoring* (9 panneaux) + 3 règles d'alerte provisionnées (`alerts.yml`).
+
+---
+
+## 📑 Rapports Techniques (LaTeX / PDF)
+
+| Phase | Contenu | Rapport |
+| :--- | :--- | :--- |
+| **Phase 1** (`v0.1.0`) | Cadrage, SOLID, GitFlow, Ruff/Black | [rapport_phase_1.pdf](reports/phase_1/rapport_phase_1.pdf) |
+| **Phase 2** (`v0.2.0`) | API REST FastAPI, Pydantic, Pytest & Couverture | [rapport_phase_2.pdf](reports/phase_2/rapport_phase_2.pdf) |
+| **Phase 3** (`v0.3.0`) | MLflow Tracking, Comparaison & Model Registry (`@champion`) | [rapport_phase_3.pdf](reports/phase_3/rapport_phase_3.pdf) |
+| **Phase 4** (`v0.4.0`) | Apache JMeter (1 vs 4 workers) & Docker Multi-Stage | [rapport_phase_4.pdf](reports/phase_4/rapport_phase_4.pdf) |
+| **Phase 5** (`v0.5.0`) | GitHub Actions 6 jobs, SonarCloud Quality Gate & Render | [rapport_phase_5.pdf](reports/phase_5/rapport_phase_5.pdf) |
+| **Phase 6** (`v1.0.0`) | Monitoring Prometheus & Grafana, Alertes & Bilan Soutenance | [rapport_phase_6.pdf](reports/phase_6/rapport_phase_6.pdf) |
