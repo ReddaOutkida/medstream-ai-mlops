@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: medstream-api-render
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "medstream-ai-mlops.onrender.com"
