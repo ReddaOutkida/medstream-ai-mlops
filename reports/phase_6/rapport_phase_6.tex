@@ -1,0 +1,307 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES ET CONFIGURATION DE BASE
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.2cm, right=2.2cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% ==============================================================================
+% CHARTE GRAPHIQUE
+% ==============================================================================
+\definecolor{navyblue}{RGB}{20, 55, 90}
+\definecolor{teal}{RGB}{24, 110, 130}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{225, 230, 235}
+\definecolor{codekw}{RGB}{14, 98, 189}
+\definecolor{codestr}{RGB}{163, 21, 21}
+\definecolor{codecom}{RGB}{106, 153, 85}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navyblue,
+    citecolor=teal,
+    urlcolor=teal,
+    pdftitle={MedStream AI - Rapport Technique Phase 6},
+    pdfauthor={Équipe Projet MedStream AI}
+}
+
+\lstdefinestyle{customyaml}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecom}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=8pt,
+    xrightmargin=8pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=customyaml}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navyblue}\textbf{MedStream AI} --- Déploiement des Systèmes Intelligents}
+\fancyhead[R]{\small\color{gray}Phase 6 --- Version Finale v1.0.0}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==============================================================================
+% DOCUMENT PRINCIPAL
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE GARDE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+
+    {\Huge\bfseries\color{navyblue} MedStream AI\par}
+    \vspace{0.35cm}
+    {\Large\bfseries\color{teal} Système Intelligent de Dictée Clinique en Temps Réel\\et Extraction Structurée par LLM\par}
+
+    \vspace{1.1cm}
+    \rule{\linewidth}{1.2pt}\par
+    \vspace{0.4cm}
+    {\LARGE\bfseries Rapport Technique --- Phase 6 (Observabilité \& Soutenance)\par}
+    \vspace{0.25cm}
+    {\itshape Surveillance Continue (\textit{Continuous Monitoring}) avec Prometheus \& Grafana,\\Provisioning \textit{Observability-as-Code}, Alertes SLA \& Bilan Final \texttt{v1.0.0}\par}
+    \rule{\linewidth}{1.2pt}\par
+
+    \vspace{1.8cm}
+    \begin{tcolorbox}[colback=codebg,colframe=navyblue,arc=4mm,width=0.92\linewidth]
+        \centering
+        \textbf{Module :} Déploiement des Systèmes Intelligents (2026--2027)\\[0.2cm]
+        \textbf{Enseignant encadrant :} M. ESSABBAR DRISS\\[0.2cm]
+        \textbf{Référentiels appliqués :} Chapitre 3 (Continuous Monitoring), TP Intégrateur (Parties 9 \& 10)\\[0.2cm]
+        \textbf{API Surveillée :} \url{https://medstream-ai-mlops.onrender.com/metrics}\\[0.2cm]
+        \textbf{Version Finale :} \texttt{v1.0.0} (Branches \texttt{feature/phase6-monitoring-grafana} $\rightarrow$ \texttt{develop} $\rightarrow$ \texttt{main})
+    \end{tcolorbox}
+
+    \vfill
+
+    \begin{minipage}{0.45\textwidth}
+        \flushleft
+        \textbf{Réalisé par :}\\
+        Équipe Projet MedStream AI
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \flushright
+        \textbf{Date de génération :}\\
+        Décembre 2026
+    \end{minipage}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------------------
+% 1. OBJECTIFS DE LA PHASE 6 ET POSITIONNEMENT MLOPS
+% ------------------------------------------------------------------------------
+\section{Contexte, Objectifs et Surveillance Continue (CM)}
+
+La \textbf{Phase 6} clôt le cycle DevOps/MLOps du projet \textbf{MedStream AI} en implémentant le maillon \textbf{Continuous Monitoring (CM)} conformément aux \textbf{Parties 9 et 10 du TP Intégrateur}. Une fois l'API déployée en production sur Render (Phase 5), l'exploitation exige d'observer en temps réel sa disponibilité, sa latence, son taux d'erreur, sa consommation mémoire et ses métriques métier cliniques.
+
+\subsection{Positionnement : Apache JMeter vs Prometheus}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Complémentarité entre validation pré-déploiement (JMeter) et surveillance en production (Prometheus)}
+    \label{tab:jmeter-vs-prom}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{7.1cm} >{\raggedright\arraybackslash}p{7.1cm}}
+        \toprule
+        \textbf{Apache JMeter (Phase 4 \& CI)} & \textbf{Prometheus \& Grafana (Phase 6)} \\
+        \midrule
+        Génère activement des requêtes synthétiques de charge. & Collecte passivement par \textit{scraping} périodique (\texttt{GET /metrics}). \\
+        Exécuté \textbf{avant déploiement} comme gate SLA dans GitHub Actions. & Exécuté \textbf{après déploiement} en continu sur l'instance de production. \\
+        Produit des rapports ponctuels (\texttt{.jtl} / HTML). & Stocke des séries temporelles et déclenche des alertes en temps réel. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% 2. ARCHITECTURE ET CONFIGURATION PROMETHEUS
+% ------------------------------------------------------------------------------
+\section{Collecte des Métriques avec Prometheus}
+
+\subsection{Instrumentation de l'API et Scraping HTTPS sur Render}
+
+L'application FastAPI (\texttt{src/medstream/api/main.py}) combine deux sources de télémétrie exposées sur \texttt{/metrics} :
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Métriques HTTP \& système} (\texttt{prometheus-fastapi-instrumentator}) : compteurs de requêtes \texttt{http\_requests\_total} (labels \texttt{handler}, \texttt{method}, \texttt{status} au format \texttt{2xx}/\texttt{4xx}/\texttt{5xx}), latences (\texttt{http\_request\_duration\_seconds\_bucket}) et mémoire RSS (\texttt{process\_resident\_memory\_bytes}).
+    \item \textbf{Métriques métier cliniques} via \texttt{prometheus\_client.Counter} : \texttt{medstream\_analyses\_total}, \texttt{medstream\_entities\_total} et \texttt{medstream\_triage\_predictions\_total}.
+\end{itemize}
+
+Le fichier \texttt{monitoring/prometheus.yml} configure la collecte toutes les 15 secondes sur l'hôte Render en HTTPS :
+\begin{lstlisting}
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: medstream-api-render
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "medstream-ai-mlops.onrender.com"
+\end{lstlisting}
+
+La stack est orchestrée par \texttt{monitoring/docker-compose.yml} reliant les conteneurs \texttt{medstream-prometheus} (\texttt{prom/prometheus:latest}, port \texttt{127.0.0.1:9090}) et \texttt{medstream-grafana} (\texttt{grafana/grafana-oss:11.4.0}, port \texttt{127.0.0.1:3000}) avec volumes persistants \texttt{prometheus\_data} et \texttt{grafana\_data}.
+
+\subsection{Vérification de la cible et Requêtes PromQL}
+
+Après démarrage de la stack (\texttt{docker compose up -d}), la console Prometheus (\url{http://localhost:9090/targets}) confirme que la cible distante \texttt{medstream-api-render} est active (\textbf{1 / 1 up}, durée de scrape \textbf{98\,ms}), comme l'illustre la figure~\ref{fig:prom-targets}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/prometheus_targets.png}
+    \caption{État des cibles dans Prometheus (\texttt{localhost:9090/targets}) : endpoint HTTPS Render à l'état \textbf{UP}.}
+    \label{fig:prom-targets}
+\end{figure}
+
+Afin d'observer l'évolution dynamique des séries temporelles en production, plusieurs salves de requêtes réelles (\texttt{/analyze}, \texttt{/predict} et \texttt{/triage}) ont été envoyées vers Render. Le tableau~\ref{tab:promql-results} regroupe les requêtes PromQL validées et les valeurs mesurées directement sur l'API Prometheus (\texttt{/api/v1/query}) ; la figure~\ref{fig:prom-promql} montre la ventilation par classe de triage dans l'interface Prometheus.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \caption{Requêtes PromQL et mesures réelles collectées depuis Render}
+    \label{tab:promql-results}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{8.2cm} >{\raggedright\arraybackslash}p{3.2cm}}
+        \toprule
+        \textbf{Indicateur} & \textbf{Expression PromQL} & \textbf{Valeur mesurée} \\
+        \midrule
+        Disponibilité & \texttt{up\{job="medstream-api-render"\}} & \texttt{1} (\textbf{UP}) \\
+        \addlinespace
+        Analyses cliniques & \texttt{sum(medstream\_analyses\_total)} & \texttt{11} \\
+        \addlinespace
+        Prédictions triage & \texttt{sum by (triage\_label) (medstream\_triage\_predictions\_total)} & \texttt{URGENT: 10}, \texttt{TREATMENT: 7}, \texttt{ROUTINE: 7} \\
+        \addlinespace
+        Temps de réponse P95 & \texttt{histogram\_quantile(0.95, sum by (le) (rate(http\_request\_duration\_seconds\_bucket \{handler=\textasciitilde"/predict|/analyze|/triage"\}[5m])))} & \texttt{0.095 s} (\textbf{95\,ms}) \\
+        \addlinespace
+        Taux d'erreur HTTP 5xx & \texttt{100 * ((sum(rate(http\_requests\_total \{handler=\textasciitilde"/predict|/analyze|/triage", status="5xx"\}[5m])) or vector(0)) / clamp\_min(sum(rate(http\_requests\_total[5m])), 0.0001))} & \texttt{0\,\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/prometheus_promql.png}
+    \caption{Exécution PromQL dans Prometheus (\texttt{localhost:9090/query}) : répartition des 24 prédictions de triage par classe (\texttt{URGENT}, \texttt{TREATMENT}, \texttt{ROUTINE}).}
+    \label{fig:prom-promql}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 3. PROVISIONING GRAFANA : TABLEAUX DE BORD ET ALERTES
+% ------------------------------------------------------------------------------
+\section{Visualisation et Alertes sous Grafana (Observability-as-Code)}
+
+\subsection{Provisionnement automatisé (\textit{Provisioning})}
+
+Plutôt que de configurer Grafana manuellement à chaque redémarrage, toute la configuration est versionnée dans Git sous \texttt{monitoring/grafana/} et injectée automatiquement au démarrage du conteneur :
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{provisioning/datasources/datasource.yml} : déclare la source \texttt{Prometheus} (\texttt{uid: prometheus}, \texttt{http://prometheus:9090}, source par défaut).
+    \item \texttt{provisioning/dashboards/dashboards.yml} et \texttt{dashboards/medstream\_monitoring.json} : déploient automatiquement le tableau de bord \textbf{MedStream AI --- Production Monitoring} (9 panneaux, rafraîchissement \texttt{10s}).
+    \item \texttt{provisioning/alerting/alerts.yml} : provisionne les 3 règles d'alerte unifiées dans le dossier \texttt{MedStream Alerts}.
+\end{itemize}
+
+\subsection{Tableau de bord de production}
+
+La figure~\ref{fig:grafana-dash} présente le tableau de bord \textbf{MedStream AI --- Production Monitoring} en conditions réelles après collecte sur Render : disponibilité \textbf{UP}, \textbf{35} prédictions \& analyses totales, latence \textbf{P95 à 95\,ms} (nettement inférieure au SLA de 500\,ms), taux d'erreur \textbf{0\,\%}, courbes de débit et de latence par endpoint, diagrammes circulaires des classes de triage et entités médicales extraites, et empreinte mémoire RSS comprise entre 134 et 142\,MiB.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/grafana_dashboard.png}
+    \caption{Tableau de bord Grafana \textit{MedStream AI --- Production Monitoring} (\texttt{localhost:3000}) alimenté en direct par Render.}
+    \label{fig:grafana-dash}
+\end{figure}
+
+\subsection{Configuration des règles d'alerte}
+
+Conformément à la section 15.5 du TP Intégrateur, trois règles d'alerte Grafana sont provisionnées et évaluées toutes les minutes (tableau~\ref{tab:grafana-alerts}). La figure~\ref{fig:grafana-alerts} confirme leur état opérationnel (\texttt{3 rules}, \texttt{3 normal}, \texttt{Health: ok}).
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \caption{Règles d'alerte Grafana provisionnées pour MedStream AI}
+    \label{tab:grafana-alerts}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.2cm}}
+        \toprule
+        \textbf{Nom de la règle} & \textbf{Condition déclenchante} & \textbf{Durée (\texttt{for})} & \textbf{Sévérité} \\
+        \midrule
+        Cible indisponible (Render API Down) & \texttt{up\{job="medstream-api-render"\} < 0.5} & 1 minute & \texttt{critical} \\
+        Latence P95 élevée (> 500\,ms) & \texttt{P95 > 0.5 s} sur endpoints d'inférence & 2 minutes & \texttt{warning} \\
+        Taux d'erreur serveur HTTP 5xx (> 5\,\%) & Pourcentage HTTP \texttt{5xx} > \texttt{5\,\%} & 2 minutes & \texttt{critical} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/grafana_alerts.png}
+    \caption{Règles d'alerte unifiées dans Grafana (\texttt{localhost:3000/alerting/list}) : les 3 règles provisionnées sont actives et à l'état \textbf{Normal}.}
+    \label{fig:grafana-alerts}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% 4. BILAN INTEGRAL DU PROJET POUR LA SOUTENANCE (v0.1.0 -> v1.0.0)
+% ------------------------------------------------------------------------------
+\section{Bilan Intégral du Projet Fil Rouge pour la Soutenance}
+
+Le tableau~\ref{tab:roadmap-final} récapitule l'ensemble des 6 phases réalisées pour le projet \textbf{MedStream AI}, de la structuration logicielle initiale jusqu'à la production observée en continu (`v1.0.0`).
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Synthèse complète des livrables et validations (Phases 1 à 6)}
+    \label{tab:roadmap-final}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{3.8cm}}
+        \toprule
+        \textbf{Phase} & \textbf{Thématique MLOps} & \textbf{Livrables techniques} & \textbf{Validation / Tag} \\
+        \midrule
+        Phase 1 & Architecture, SOLID \& Qualité & GitFlow, \texttt{pyproject.toml}, interfaces ABC, Ruff, Black, caviardage PHI & \texttt{v0.1.0}, Rapport 1 \\
+        \addlinespace
+        Phase 2 & Exposition API \& Tests & FastAPI (\texttt{/analyze}, \texttt{/predict}, \texttt{/health}, \texttt{/metrics}), Swagger, 31+ tests Pytest & \texttt{v0.2.0}, Rapport 2 \\
+        \addlinespace
+        Phase 3 & Suivi \& Registre Modèles & MLflow Tracking SQLite, comparaison TF-IDF + classifieurs, \texttt{@champion}, \texttt{POST /triage} & \texttt{v0.3.0}, Rapport 3 \\
+        \addlinespace
+        Phase 4 & Charge \& Conteneurisation & Apache JMeter (\texttt{test.jmx}, 1 vs 4 workers, gate SLA), Dockerfile multi-stage non-root & \texttt{v0.4.0}, Rapport 4 \\
+        \addlinespace
+        Phase 5 & CI/CD, Quality Gate \& Cloud & Pipeline GitHub Actions 6 jobs, SonarCloud Quality Gate \textbf{Passed} (96.5\,\% cov.), Render live & \texttt{v0.5.0}, Rapport 5 \\
+        \addlinespace
+        Phase 6 & Observabilité Continue & Stack Docker Prometheus + Grafana provisionnée en code, 9 panneaux, 3 alertes actives & \texttt{v1.0.0}, Rapport 6 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Avec l'achèvement de cette Phase 6, \textbf{MedStream AI (\texttt{v1.0.0})} couvre l'intégralité de la chaîne MLOps moderne (\textbf{SCM $\rightarrow$ CI $\rightarrow$ Quality Gate $\rightarrow$ CT $\rightarrow$ Load Testing $\rightarrow$ CD $\rightarrow$ CM}), prête pour la démonstration en soutenance.
+
+\end{document}
