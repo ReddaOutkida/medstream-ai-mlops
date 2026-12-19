@@ -1,0 +1,237 @@
+name: MedStream AI MLOps CI-CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medstream-production
+  cancel-in-progress: false
+
+jobs:
+  # ============================================================================
+  # JOB 1 : CODE QUALITY (Ruff & Black)
+  # ============================================================================
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install quality tools
+        run: pip install ruff black
+
+      - name: Ruff lint check
+        run: ruff check src tests performance/check_results.py
+
+      - name: Black format check
+        run: black --check src tests performance/check_results.py
+
+  # ============================================================================
+  # JOB 2 : UNIT & INTEGRATION TESTS (Pytest + Coverage XML + JUnit XML)
+  # ============================================================================
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run Pytest with coverage
+        run: |
+          python -m pytest -v \
+            --cov=medstream \
+            --cov-report=xml \
+            --junitxml=pytest-report.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            pytest-report.xml
+
+  # ============================================================================
+  # JOB 3 : SONARQUBE CLOUD QUALITY GATE
+  # ============================================================================
+  sonarqube:
+    needs: [quality, tests]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-reports
+
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  # ============================================================================
+  # JOB 4 : CONTINUOUS TRAINING & MLFLOW MODEL REGISTRY
+  # ============================================================================
+  training:
+    needs: sonarqube
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Train, validate threshold, and register @champion in MLflow
+        run: |
+          PYTHONPATH=src python -m medstream.ml.train
+          PYTHONPATH=src python -m medstream.ml.register
+
+      - name: Upload trained model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: model.joblib
+
+      - name: Upload MLflow tracking reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-reports
+          path: |
+            mlflow.db
+            mlruns/
+            artifacts_tmp/
+
+  # ============================================================================
+  # JOB 5 : PERFORMANCE VALIDATION (Apache JMeter + SLA Gate)
+  # ============================================================================
+  performance:
+    needs: training
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install production dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download trained model
+        uses: actions/download-artifact@v4
+        with:
+          name: trained-model
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Apache JMeter 5.6.3
+        run: |
+          curl -fSL --retry 3 \
+            https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz \
+            -o jmeter.tgz || \
+          curl -fSL --retry 3 \
+            https://dlcdn.apache.org/jmeter/binaries/apache-jmeter-5.6.3.tgz \
+            -o jmeter.tgz
+          tar -xzf jmeter.tgz
+
+      - name: Start FastAPI server
+        run: |
+          PYTHONPATH=src EXTRACTOR_MODE=local nohup python -m uvicorn medstream.api.main:app \
+            --host 127.0.0.1 \
+            --port 8000 > api.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fs http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat api.log
+          exit 1
+
+      - name: Execute JMeter load test
+        run: |
+          apache-jmeter-5.6.3/bin/jmeter \
+            -n \
+            -t performance/test.jmx \
+            -l results.jtl \
+            -e \
+            -o jmeter-report
+
+      - name: Validate SLA thresholds (Error <= 1%, P95 <= 500ms)
+        run: python performance/check_results.py results.jtl
+
+      - name: Upload performance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-reports
+          path: |
+            results.jtl
+            jmeter-report/
+            api.log
+
+  # ============================================================================
+  # JOB 6 : CONTINUOUS DEPLOYMENT TO RENDER & SMOKE TESTS
+  # ============================================================================
+  deploy:
+    needs: performance
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render deployment via Deploy Hook
+        run: |
+          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+          echo "Render deployment triggered. Waiting 75s for build and startup..."
+          sleep 75
+
+      - name: Smoke tests on live Render URL
+        env:
+          APP_URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          curl --fail --max-time 30 \
+            --retry 15 \
+            --retry-all-errors \
+            --retry-delay 10 \
+            "$APP_URL/health"
+
+          curl --fail --max-time 30 "$APP_URL/metrics" | head -n 20
+
+          curl --fail --max-time 30 \
+            -X POST "$APP_URL/predict" \
+            -H "Content-Type: application/json" \
+            -d '{"session_id":"ci-smoke","segment_id":"seg-1","transcript":"Patient presente fievre. Pas de douleur thoracique. Prescription amoxicilline 500mg."}'
+
+          curl --fail --max-time 30 \
+            -X POST "$APP_URL/triage" \
+            -H "Content-Type: application/json" \
+            -d '{"transcript":"Douleur thoracique aigue irradiant dans le bras gauche avec dyspnee."}'

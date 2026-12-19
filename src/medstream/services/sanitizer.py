@@ -15,9 +15,9 @@ logger = setup_logger("medstream.sanitizer")
 class PHISanitizerService(SanitizerProvider):
     """Implémentation concrète du service de caviardage de données PHI."""
 
-    # Motifs d'expressions régulières pour la détection basique de données nominatives
-    PHONE_REGEX = re.compile(r"(\+?\d{1,3}[-.\s]?)?\(?\d{1,4}\)?(?:[-.\s]?\d{2,4}){2,5}")
-    EMAIL_REGEX = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
+    # Motifs d'expressions régulières linéaires (sans backtracking super-linéaire)
+    PHONE_REGEX = re.compile(r"(?:\b0\d{9}\b|\+?\d{1,3}[-.\s]\d{1,4}(?:[-.\s]\d{2,4}){1,4})")
+    EMAIL_REGEX = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+")
     SSN_IPP_REGEX = re.compile(
         r"\b(IPP|SSN|DOSSIER|NSS)\s*[:#]?\s*([0-9A-Z]{6,15})\b", re.IGNORECASE
     )
